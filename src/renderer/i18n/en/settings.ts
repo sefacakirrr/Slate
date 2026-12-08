@@ -32,6 +32,15 @@ export const settings = {
       "This image is too large to be remembered — it's shown for now but will be gone after a restart. Pick a smaller image to keep it.",
     opacity: 'Opacity: {percent}%',
     reposition: 'Reposition',
+    showInEditor: 'Show in editor',
+    blur: 'Blur: {px}px',
+  },
+  chromeColors: {
+    heading: 'Interface text colours',
+    tabs: 'Tabs',
+    sidebar: 'Sidebar',
+    menu: 'Menu',
+    reset: 'Reset',
   },
   vault: {
     heading: 'Vault',

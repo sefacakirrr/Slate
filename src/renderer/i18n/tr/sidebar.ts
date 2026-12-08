@@ -78,6 +78,8 @@ export const sidebar: Shape<typeof en> = {
     closeLeft: 'Soldakileri kapat',
     closeRight: 'Sağdakileri kapat',
     closeAll: 'Tümünü kapat',
+    hideBackground: 'Düzenleyicide arka plan görselini gizle',
+    showBackground: 'Düzenleyicide arka plan görselini göster',
   },
   trash: {
     info: 'Silinen öğeler ayrıca {osTrashTo} gider. Buradaki kopyalar 30 gün sonra kaldırılır.',

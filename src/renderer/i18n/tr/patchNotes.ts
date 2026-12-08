@@ -4,6 +4,11 @@ import type { Shape } from '../translate'
 export const patchNotes: Shape<typeof en> = {
   title: 'Yenilikler',
   gotIt: 'Anladım',
+  v0119: {
+    h01: 'Arka plan görseli artık notların arkasında da görünür; yazılar rahat okunsun diye bulanıklaştırılır. Bulanıklığı Ayarlar’dan ayarlayabilir, sekme çubuğundan açıp kapatabilirsin',
+    h02: 'Menü, kenar çubuğu ve sekmeler her arka plan opaklığında okunur kalır',
+    h03: 'Sekmeler, kenar çubuğu ve başlık çubuğu için yazı rengini Ayarlar’dan seçebilirsin',
+  },
   v0118: {
     h01: 'Her not ne zaman oluşturulduğunu ve son güncellendiğini gösterir: kenar çubuğunda adının yanında ve dosya yolunun yanında',
     h02: 'Liste maddeleri yazıldıkları zamanı, sonradan değiştirince de düzenlenme zamanını gösterir (Ayarlar’dan kapatılabilir)',

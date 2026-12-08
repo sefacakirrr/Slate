@@ -9,6 +9,7 @@ import { formatDate } from '@renderer/lib/time'
 import { useCalendarStore } from '@renderer/stores/calendarStore'
 import { isLockedPath, useEncryptionStore } from '@renderer/stores/encryptionStore'
 import { useNoticeStore } from '@renderer/stores/noticeStore'
+import { useThemeStore } from '@renderer/stores/themeStore'
 import { useSearchStore } from '@renderer/stores/searchStore'
 import { useTagsStore } from '@renderer/stores/tagsStore'
 import { osTrash, useTrashStore } from '@renderer/stores/trashStore'
@@ -772,6 +773,9 @@ function TagsSection() {
 
 export function Sidebar() {
   const t = useT()
+  const sidebarBg = useThemeStore((s) =>
+    s.backgroundImage !== null ? 'bg-slate-900/75 light:bg-white/75' : 'bg-slate-900 light:bg-white',
+  )
   const fileList = useVaultStore((s) => s.fileList)
   const folderList = useVaultStore((s) => s.folderList)
   const treeLoading = useVaultStore((s) => s.treeLoading)
@@ -1003,7 +1007,7 @@ export function Sidebar() {
     return (
       <aside
         aria-label={t('sidebar.header.label')}
-        className="flex h-full min-w-0 flex-col overflow-hidden bg-slate-900 text-slate-300 light:bg-white light:text-slate-700"
+        className={`slate-sidebar flex h-full min-w-0 flex-col overflow-hidden text-slate-300 light:text-slate-700 ${sidebarBg}`}
       >
         <SettingsPanel onClose={() => setShowSettings(false)} />
       </aside>
@@ -1013,7 +1017,7 @@ export function Sidebar() {
   return (
     <aside
       aria-label={t('sidebar.header.label')}
-      className="flex h-full min-w-0 flex-col overflow-hidden bg-slate-900 text-slate-300 light:bg-white light:text-slate-700"
+      className={`slate-sidebar flex h-full min-w-0 flex-col overflow-hidden text-slate-300 light:text-slate-700 ${sidebarBg}`}
     >
       <div className="flex items-center justify-between border-b border-slate-800 px-3 pt-3 pb-2 light:border-slate-200">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 light:text-slate-400">

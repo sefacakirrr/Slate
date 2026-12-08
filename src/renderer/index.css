@@ -152,3 +152,24 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 select {
   appearance: none;
 }
+
+/* Custom interface text colours (Settings > Interface text colours). The store
+   sets --slate-*-fg and a root class only while a colour is chosen; these rules
+   are unlayered so they beat the Tailwind text-slate-* utilities on the chrome.
+   Accent, amber and red text keeps its own colour. */
+.slate-custom-sidebar .slate-sidebar,
+.slate-custom-sidebar .slate-sidebar [class*="text-slate-"] {
+  color: var(--slate-sidebar-fg);
+}
+.slate-custom-titlebar .slate-titlebar,
+.slate-custom-titlebar .slate-titlebar [class*="text-slate-"] {
+  color: var(--slate-titlebar-fg);
+}
+/* Tabs: active at full strength, inactive dimmed, hover back to full. */
+.slate-custom-tab .slate-tab {
+  color: color-mix(in srgb, var(--slate-tab-fg) 65%, transparent);
+}
+.slate-custom-tab .slate-tab[aria-selected="true"],
+.slate-custom-tab .slate-tab:hover {
+  color: var(--slate-tab-fg);
+}

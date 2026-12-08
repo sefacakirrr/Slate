@@ -1,5 +1,6 @@
 import { Logo } from '@renderer/components/Logo'
 import { useT } from '@renderer/i18n'
+import { useThemeStore } from '@renderer/stores/themeStore'
 import { useVaultStore } from '@renderer/stores/vaultStore'
 import { FolderOpen } from 'lucide-react'
 
@@ -11,9 +12,10 @@ export function EmptyState() {
   const pickAndSetVault = useVaultStore((s) => s.pickAndSetVault)
   const loading = useVaultStore((s) => s.loading)
   const t = useT()
+  const hasBackground = useThemeStore((s) => s.backgroundImage !== null)
 
   return (
-    <div className="h-full flex flex-col items-center justify-center gap-8 bg-slate-950 font-sans">
+    <div className={`h-full flex flex-col items-center justify-center gap-8 font-sans ${hasBackground ? 'bg-slate-950/70' : 'bg-slate-950'}`}>
       <div className="flex items-center gap-2.5">
         <Logo className="size-8 shrink-0 rounded-lg" />
         <span className="text-xl font-semibold tracking-tight text-slate-100">

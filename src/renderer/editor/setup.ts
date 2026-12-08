@@ -87,11 +87,12 @@ export function getEditorTheme(
   resolved: 'dark' | 'light',
   colorTheme?: ColorTheme,
   fontSize?: number,
+  translucent = false,
 ) {
-  if (colorTheme) return buildEditorTheme(colorTheme, fontSize)
+  if (colorTheme) return buildEditorTheme(colorTheme, fontSize, translucent)
   return resolved === 'dark'
-    ? buildEditorTheme(defaultDark, fontSize)
-    : buildEditorTheme(defaultLight, fontSize)
+    ? buildEditorTheme(defaultDark, fontSize, translucent)
+    : buildEditorTheme(defaultLight, fontSize, translucent)
 }
 
 export type TabStateOptions = {

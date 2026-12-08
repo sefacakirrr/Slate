@@ -114,3 +114,12 @@ The index of design work. Per-design folders at `.claude/designs/<name>/` hold a
 - **Folder**: not yet scaffolded
 - **Source**: ROADMAP § Mobile Companion & Sync (E19 Mobile UI)
 - **Rationale**: mobile settings without the desktop-only items (launch at login, close to tray, updates, global hotkey).
+
+### background-image-chrome
+
+- **State**: implemented (design rule waived)
+- **Added**: 2026-12-08 (user request, direct implementation)
+- **Folder**: none
+- **Spec**: none — **user waiver 2026-12-08**: small extension of the existing Settings "Background image" section; user chose to skip /design-brief.
+- **Source**: user request — image hidden in the editor and drawn over the title bar/sidebar text.
+- **Rationale**: background image moved behind all UI; translucent chrome when an image is set; blurred image in the editor (Settings toggle + blur slider, tab-bar quick toggle); per-area text colours for tabs, sidebar, and title bar.

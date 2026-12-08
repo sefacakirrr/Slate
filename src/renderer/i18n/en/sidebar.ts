@@ -75,6 +75,8 @@ export const sidebar = {
     closeLeft: 'Close to the Left',
     closeRight: 'Close to the Right',
     closeAll: 'Close All',
+    hideBackground: 'Hide background image in editor',
+    showBackground: 'Show background image in editor',
   },
   trash: {
     info: 'Deleted items also go {osTrashTo}. Copies here are removed after 30 days.',

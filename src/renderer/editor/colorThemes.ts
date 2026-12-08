@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view'
 import { t } from '@renderer/i18n'
+import { hexToRgba } from '@renderer/lib/color'
 
 export type ColorTheme = {
   id: string
@@ -170,12 +171,25 @@ export const BUILTIN_THEMES: ColorTheme[] = [
   },
 ]
 
-export function buildEditorTheme(theme: ColorTheme, fontSize = 14) {
+/** Alpha of the theme-bg tint laid over the blurred background image. */
+const EDITOR_TINT_ALPHA = 0.72
+
+export function buildEditorTheme(theme: ColorTheme, fontSize = 14, translucent = false) {
+  // With a background image behind the editor the surfaces become tints (the
+  // image is blurred by the container's backdrop-filter); the active line stays
+  // faintly visible. Invalid imported hex falls back to the opaque colour.
+  const c = theme.colors
+  const bg = translucent ? hexToRgba(c.bg, EDITOR_TINT_ALPHA, c.bg) : c.bg
+  const gutterBg = translucent ? 'transparent' : c.gutterBg
+  const activeLine = translucent ? hexToRgba(c.activeLine, 0.5, c.activeLine) : c.activeLine
+  const activeLineGutter = translucent
+    ? hexToRgba(c.activeLineGutter, 0.5, c.activeLineGutter)
+    : c.activeLineGutter
   return EditorView.theme(
     {
       '&': {
         height: '100%',
-        backgroundColor: theme.colors.bg,
+        backgroundColor: bg,
         color: theme.colors.fg,
         fontSize: `${fontSize}px`,
       },
@@ -185,12 +199,12 @@ export function buildEditorTheme(theme: ColorTheme, fontSize = 14) {
         caretColor: theme.colors.cursor,
       },
       '.cm-gutters': {
-        backgroundColor: theme.colors.gutterBg,
+        backgroundColor: gutterBg,
         color: theme.colors.gutterFg,
         border: 'none',
       },
-      '.cm-activeLine': { backgroundColor: theme.colors.activeLine },
-      '.cm-activeLineGutter': { backgroundColor: theme.colors.activeLineGutter, color: theme.colors.gutterFg },
+      '.cm-activeLine': { backgroundColor: activeLine },
+      '.cm-activeLineGutter': { backgroundColor: activeLineGutter, color: theme.colors.gutterFg },
       '.cm-cursor, .cm-dropCursor': { borderLeftColor: theme.colors.cursor },
       '.cm-selectionBackground': { backgroundColor: theme.colors.selection },
       '&.cm-focused .cm-selectionBackground': { backgroundColor: theme.colors.selectionFocused },

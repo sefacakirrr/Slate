@@ -1,6 +1,7 @@
 import { api } from '@renderer/api'
 import { Logo } from '@renderer/components/Logo'
 import { useT } from '@renderer/i18n'
+import { useThemeStore } from '@renderer/stores/themeStore'
 import { Minus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -33,6 +34,7 @@ function RestoreIcon() {
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false)
   const t = useT()
+  const hasBackground = useThemeStore((s) => s.backgroundImage !== null)
   const maximizeLabel = maximized ? t('app.titleBar.restore') : t('app.titleBar.maximize')
 
   useEffect(() => {
@@ -44,7 +46,9 @@ export function TitleBar() {
 
   return (
     <div
-      className="flex h-9 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-900 light:border-slate-200 light:bg-white [-webkit-app-region:drag]"
+      className={`slate-titlebar flex h-9 shrink-0 items-center justify-between border-b border-slate-800 light:border-slate-200 [-webkit-app-region:drag] ${
+        hasBackground ? 'bg-slate-900/75 light:bg-white/75' : 'bg-slate-900 light:bg-white'
+      }`}
       style={isMac ? { paddingLeft: '78px' } : { paddingLeft: '12px' }}
     >
       <div className="flex items-center gap-2 [-webkit-app-region:no-drag]">

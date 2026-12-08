@@ -28,6 +28,7 @@ export function EditorHost() {
   const resolved = useThemeStore((s) => s.resolved)
   const colorThemeId = useThemeStore((s) => s.colorThemeId)
   const fontSize = useThemeStore((s) => s.fontSize)
+  const translucent = useThemeStore((s) => s.backgroundImage !== null && s.backgroundInEditor)
 
   useEffect(() => {
     if (hostRef.current === null) return
@@ -84,14 +85,14 @@ export function EditorHost() {
     const view = viewRef.current
     if (view === null) return
     const colorTheme = useThemeStore.getState().getActiveColorTheme()
-    const theme = getEditorTheme(resolved, colorTheme, fontSize)
+    const theme = getEditorTheme(resolved, colorTheme, fontSize, translucent)
     view.dispatch({ effects: themeCompartment.reconfigure(theme) })
     for (const [path, state] of statesRef.current) {
       if (path === activeTabPath) continue
       const updated = state.update({ effects: themeCompartment.reconfigure(theme) }).state
       statesRef.current.set(path, updated)
     }
-  }, [resolved, activeTabPath, colorThemeId, fontSize])
+  }, [resolved, activeTabPath, colorThemeId, fontSize, translucent])
 
   useEffect(() => {
     const open = new Set(openPaths === '' ? [] : openPaths.split('\n'))

@@ -238,7 +238,7 @@ function MainApp() {
   }, [])
 
   return (
-    <div className="relative flex h-screen flex-col font-sans">
+    <div className="relative isolate flex h-screen flex-col font-sans">
       <BackgroundLayer />
       <TitleBar />
       <UpdateBar />

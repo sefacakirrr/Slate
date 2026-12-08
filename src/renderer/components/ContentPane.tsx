@@ -5,6 +5,7 @@ import { useT } from '@renderer/i18n'
 import { formatAbsolute } from '@renderer/lib/time'
 import { useEncryptionStore } from '@renderer/stores/encryptionStore'
 import { isExternalTabPath } from '@renderer/stores/externalPath'
+import { useThemeStore } from '@renderer/stores/themeStore'
 import { useVaultStore } from '@renderer/stores/vaultStore'
 import { useWorkspaceStore } from '@renderer/stores/workspaceStore'
 import { FileText, Lock } from 'lucide-react'
@@ -19,6 +20,10 @@ import { useEffect } from 'react'
 export function ContentPane() {
   const activeTabPath = useWorkspaceStore((s) => s.activeTabPath)
   const t = useT()
+  const hasBackground = useThemeStore((s) => s.backgroundImage !== null)
+  const backgroundInEditor = useThemeStore((s) => s.backgroundInEditor)
+  const backgroundBlur = useThemeStore((s) => s.backgroundBlur)
+  const showInEditor = hasBackground && backgroundInEditor
   const vaultPath = useVaultStore((s) => s.vaultPath)
   const activeLocked = useWorkspaceStore(
     (s) => s.tabs.find((t) => t.path === s.activeTabPath)?.locked === true,
@@ -38,7 +43,11 @@ export function ContentPane() {
 
   if (activeTabPath === null) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 bg-slate-950 text-slate-600 light:bg-white light:text-slate-400">
+      <div
+        className={`flex h-full flex-col items-center justify-center gap-2 text-slate-600 light:text-slate-400 ${
+          hasBackground ? 'bg-slate-950/70 light:bg-white/70' : 'bg-slate-950 light:bg-white'
+        }`}
+      >
         <FileText className="size-8" aria-hidden="true" />
         <p className="text-sm">{t('app.contentPane.selectNote')}</p>
       </div>
@@ -55,9 +64,15 @@ export function ContentPane() {
       : activeTabPath
 
   return (
-    <div className="flex h-full flex-col bg-slate-950 light:bg-white">
+    <div
+      className={`flex h-full flex-col ${hasBackground ? '' : 'bg-slate-950 light:bg-white'}`}
+    >
       <TabBar />
-      <div className="flex items-baseline gap-4 border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-500 light:border-slate-200 light:text-slate-400">
+      <div
+        className={`flex items-baseline gap-4 border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-500 light:border-slate-200 light:text-slate-400 ${
+          hasBackground ? 'bg-slate-950/70 light:bg-white/70' : ''
+        }`}
+      >
         <span className="block min-w-0 flex-1 truncate" title={fullPath}>
           {external && (
             <span className="mr-2 rounded bg-slate-800 px-1.5 py-px font-sans text-[10px] uppercase tracking-wide text-slate-400 light:bg-slate-100 light:text-slate-500">
@@ -73,7 +88,21 @@ export function ContentPane() {
           updated={noteTime?.mtime}
         />
       </div>
-      <div className="relative flex-1 overflow-hidden">
+      <div
+        className={`relative flex-1 overflow-hidden ${
+          hasBackground && !showInEditor ? 'bg-slate-950 light:bg-white' : ''
+        }`}
+        // The image sits behind all UI; blurring what is behind this container
+        // is what makes it read as frosted glass under the note text.
+        style={
+          showInEditor
+            ? {
+                backdropFilter: `blur(${backgroundBlur}px)`,
+                WebkitBackdropFilter: `blur(${backgroundBlur}px)`,
+              }
+            : undefined
+        }
+      >
         {/* The editor stays mounted (it caches the other tabs' editor states). */}
         <div className={activeLocked ? 'hidden' : 'h-full'}>
           <EditorHost />

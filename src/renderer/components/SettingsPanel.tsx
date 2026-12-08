@@ -47,6 +47,16 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const setBackgroundPosition = useThemeStore((s) => s.setBackgroundPosition)
   const backgroundScale = useThemeStore((s) => s.backgroundScale)
   const setBackgroundScale = useThemeStore((s) => s.setBackgroundScale)
+  const backgroundInEditor = useThemeStore((s) => s.backgroundInEditor)
+  const setBackgroundInEditor = useThemeStore((s) => s.setBackgroundInEditor)
+  const backgroundBlur = useThemeStore((s) => s.backgroundBlur)
+  const setBackgroundBlur = useThemeStore((s) => s.setBackgroundBlur)
+  const tabTextColor = useThemeStore((s) => s.tabTextColor)
+  const setTabTextColor = useThemeStore((s) => s.setTabTextColor)
+  const sidebarTextColor = useThemeStore((s) => s.sidebarTextColor)
+  const setSidebarTextColor = useThemeStore((s) => s.setSidebarTextColor)
+  const titleBarTextColor = useThemeStore((s) => s.titleBarTextColor)
+  const setTitleBarTextColor = useThemeStore((s) => s.setTitleBarTextColor)
   const fontSize = useThemeStore((s) => s.fontSize)
   const setFontSize = useThemeStore((s) => s.setFontSize)
   const hasPassword = useEncryptionStore((s) => s.hasPassword)
@@ -285,13 +295,36 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <input
                   type="range"
                   min="0.05"
-                  max="0.5"
+                  max="1"
                   step="0.05"
                   value={backgroundOpacity}
                   onChange={(e) => setBackgroundOpacity(Number(e.target.value))}
                   className="mt-1 w-full accent-accent-500"
                 />
               </label>
+              <label className="flex items-center gap-2 text-xs text-slate-400">
+                <input
+                  type="checkbox"
+                  checked={backgroundInEditor}
+                  onChange={(e) => setBackgroundInEditor(e.target.checked)}
+                  className="accent-accent-500"
+                />
+                <span>{t('settings.backgroundImage.showInEditor')}</span>
+              </label>
+              {backgroundInEditor && (
+                <label className="block text-xs text-slate-400">
+                  <span>{t('settings.backgroundImage.blur', { px: backgroundBlur })}</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="30"
+                    step="1"
+                    value={backgroundBlur}
+                    onChange={(e) => setBackgroundBlur(Number(e.target.value))}
+                    className="mt-1 w-full accent-accent-500"
+                  />
+                </label>
+              )}
               <button
                 type="button"
                 onClick={() => setPendingBgImage(backgroundImage)}
@@ -301,6 +334,42 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           )}
+        </section>
+
+        {/* Interface text colours */}
+        <section>
+          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-400 light:text-slate-500">
+            {t('settings.chromeColors.heading')}
+          </h3>
+          <div className="space-y-2">
+            {(
+              [
+                ['settings.chromeColors.tabs', tabTextColor, setTabTextColor, '#e2e8f0'],
+                ['settings.chromeColors.sidebar', sidebarTextColor, setSidebarTextColor, '#cbd5e1'],
+                ['settings.chromeColors.menu', titleBarTextColor, setTitleBarTextColor, '#f1f5f9'],
+              ] as const
+            ).map(([label, value, setValue, placeholder]) => (
+              <div key={label} className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="w-20 shrink-0">{t(label)}</span>
+                <input
+                  type="color"
+                  value={value ?? placeholder}
+                  onInput={(e) => setValue(e.currentTarget.value)}
+                  onChange={(e) => setValue(e.currentTarget.value)}
+                  className="h-7 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+                />
+                {value !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setValue(null)}
+                    className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700 light:bg-slate-200 light:text-slate-700 light:hover:bg-slate-300"
+                  >
+                    {t('settings.chromeColors.reset')}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Vault */}

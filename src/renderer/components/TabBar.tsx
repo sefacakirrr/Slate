@@ -2,7 +2,8 @@ import { useT } from '@renderer/i18n'
 import { useDiskSyncStore } from '@renderer/stores/diskSyncStore'
 import { baseName, isExternalTabPath } from '@renderer/stores/externalPath'
 import { useWorkspaceStore } from '@renderer/stores/workspaceStore'
-import { ExternalLink, FileX, Lock, X } from 'lucide-react'
+import { useThemeStore } from '@renderer/stores/themeStore'
+import { ExternalLink, FileX, Image, ImageOff, Lock, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const NOTE_EXTENSIONS = ['.md', '.markdown', '.txt']
@@ -29,6 +30,9 @@ export function TabBar() {
   const closeAllTabs = useWorkspaceStore((s) => s.closeAllTabs)
   const reorderTab = useWorkspaceStore((s) => s.reorderTab)
   const missing = useDiskSyncStore((s) => s.missing)
+  const hasBackground = useThemeStore((s) => s.backgroundImage !== null)
+  const backgroundInEditor = useThemeStore((s) => s.backgroundInEditor)
+  const setBackgroundInEditor = useThemeStore((s) => s.setBackgroundInEditor)
 
   const [menu, setMenu] = useState<MenuPos>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -94,7 +98,12 @@ export function TabBar() {
   const hasTabsToRight = menuTabIdx >= 0 && menuTabIdx < tabs.length - 1
 
   return (
-    <div className="relative flex min-w-0 items-stretch overflow-x-auto border-b border-slate-800 bg-slate-900 light:border-slate-200 light:bg-slate-50">
+    <div
+      className={`relative flex min-w-0 items-stretch border-b border-slate-800 light:border-slate-200 ${
+        hasBackground ? 'bg-slate-900/75 light:bg-slate-50/75' : 'bg-slate-900 light:bg-slate-50'
+      }`}
+    >
+      <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto">
       {tabs.map((tab, idx) => {
         const name = tabLabel(tab.path)
         const active = tab.path === activeTabPath
@@ -106,6 +115,7 @@ export function TabBar() {
           <div
             key={tab.path}
             role="tab"
+            aria-selected={active}
             tabIndex={active ? 0 : -1}
             draggable
             onDragStart={(e) => handleDragStart(e, idx)}
@@ -113,9 +123,9 @@ export function TabBar() {
             onDrop={(e) => handleDrop(e, idx)}
             onDragEnd={handleDragEnd}
             onContextMenu={(e) => handleContextMenu(e, tab.path)}
-            className={`group flex min-w-0 max-w-[180px] flex-shrink-0 items-center gap-1.5 border-r border-t-2 border-r-slate-800 py-1.5 pl-3 pr-1.5 text-xs transition-colors duration-200 light:border-r-slate-200 ${
+            className={`slate-tab group flex min-w-0 max-w-[180px] flex-shrink-0 items-center gap-1.5 border-r border-t-2 border-r-slate-800 py-1.5 pl-3 pr-1.5 text-xs transition-colors duration-200 light:border-r-slate-200 ${
               active
-                ? 'border-t-accent-500 bg-slate-950 text-slate-100 light:bg-white light:text-slate-900'
+                ? `border-t-accent-500 text-slate-100 light:text-slate-900 ${hasBackground ? 'bg-slate-950/70 light:bg-white/70' : 'bg-slate-950 light:bg-white'}`
                 : 'border-t-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-200 light:text-slate-500 light:hover:bg-white light:hover:text-slate-700'
             } ${isDragging ? 'opacity-40' : ''} ${isDragOver ? 'border-l-2 border-l-accent-500' : ''}`}
           >
@@ -166,6 +176,32 @@ export function TabBar() {
           </div>
         )
       })}
+      </div>
+
+      {hasBackground && (
+        <button
+          type="button"
+          onClick={() => setBackgroundInEditor(!backgroundInEditor)}
+          title={
+            backgroundInEditor
+              ? t('sidebar.tabs.hideBackground')
+              : t('sidebar.tabs.showBackground')
+          }
+          aria-pressed={backgroundInEditor}
+          className="flex shrink-0 items-center border-l border-slate-800 px-2.5 text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-200 light:border-slate-200 light:text-slate-500 light:hover:bg-white light:hover:text-slate-700"
+        >
+          {backgroundInEditor ? (
+            <Image className="size-3.5" aria-hidden="true" />
+          ) : (
+            <ImageOff className="size-3.5" aria-hidden="true" />
+          )}
+          <span className="sr-only">
+            {backgroundInEditor
+              ? t('sidebar.tabs.hideBackground')
+              : t('sidebar.tabs.showBackground')}
+          </span>
+        </button>
+      )}
 
       {menu && (
         <div

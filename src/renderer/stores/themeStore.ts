@@ -13,6 +13,11 @@ const BG_IMAGE_KEY = 'slate:backgroundImage'
 const BG_OPACITY_KEY = 'slate:backgroundOpacity'
 const BG_POSITION_KEY = 'slate:backgroundPosition'
 const BG_SCALE_KEY = 'slate:backgroundScale'
+const BG_IN_EDITOR_KEY = 'slate:backgroundInEditor'
+const BG_BLUR_KEY = 'slate:backgroundBlur'
+const TAB_FG_KEY = 'slate:tabTextColor'
+const SIDEBAR_FG_KEY = 'slate:sidebarTextColor'
+const TITLEBAR_FG_KEY = 'slate:titleBarTextColor'
 
 type ThemeState = {
   theme: ThemeMode
@@ -23,6 +28,11 @@ type ThemeState = {
   backgroundOpacity: number
   backgroundPosition: number
   backgroundScale: number
+  backgroundInEditor: boolean
+  backgroundBlur: number
+  tabTextColor: string | null
+  sidebarTextColor: string | null
+  titleBarTextColor: string | null
   fontSize: number
   loadTheme: () => Promise<void>
   setTheme: (theme: ThemeMode) => Promise<void>
@@ -35,6 +45,13 @@ type ThemeState = {
   setBackgroundOpacity: (opacity: number) => void
   setBackgroundPosition: (position: number) => void
   setBackgroundScale: (scale: number) => void
+  setBackgroundInEditor: (show: boolean) => void
+  /** Blur radius in px, clamped to 0-30. */
+  setBackgroundBlur: (px: number) => void
+  /** Custom interface text colours (hex); null restores the theme default. */
+  setTabTextColor: (color: string | null) => void
+  setSidebarTextColor: (color: string | null) => void
+  setTitleBarTextColor: (color: string | null) => void
   setFontSize: (size: number) => void
   increaseFontSize: () => void
   decreaseFontSize: () => void
@@ -54,6 +71,25 @@ function resolveTheme(theme: ThemeMode): 'dark' | 'light' {
 function applyTheme(resolved: 'dark' | 'light'): void {
   document.documentElement.classList.toggle('dark', resolved === 'dark')
   document.documentElement.classList.toggle('light', resolved === 'light')
+}
+
+/** Custom chrome text colours: a CSS variable plus a root class that index.css keys off. */
+const CHROME_COLORS = [
+  { key: 'tabTextColor', variable: '--slate-tab-fg', cls: 'slate-custom-tab' },
+  { key: 'sidebarTextColor', variable: '--slate-sidebar-fg', cls: 'slate-custom-sidebar' },
+  { key: 'titleBarTextColor', variable: '--slate-titlebar-fg', cls: 'slate-custom-titlebar' },
+] as const
+
+function applyChromeColors(
+  colors: Record<(typeof CHROME_COLORS)[number]['key'], string | null>,
+): void {
+  const root = document.documentElement
+  for (const { key, variable, cls } of CHROME_COLORS) {
+    const value = colors[key]
+    if (value) root.style.setProperty(variable, value)
+    else root.style.removeProperty(variable)
+    root.classList.toggle(cls, !!value)
+  }
 }
 
 function applyFontSize(size: number): void {
@@ -82,6 +118,21 @@ function storedNumber(key: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback
 }
 
+function storedColor(key: string): string | null {
+  const raw = localStorage.getItem(key)
+  return raw && /^#[0-9a-f]{6}$/i.test(raw) ? raw : null
+}
+
+function storedBool(key: string, fallback: boolean): boolean {
+  const raw = localStorage.getItem(key)
+  return raw === null ? fallback : raw === 'true'
+}
+
+function setStoredColor(key: string, color: string | null): void {
+  if (color) localStorage.setItem(key, color)
+  else localStorage.removeItem(key)
+}
+
 /** The two built-in defaults follow the light/dark mode; any other pick is kept as chosen. */
 const DEFAULT_THEME_IDS: Record<'dark' | 'light', string> = {
   dark: 'default-dark',
@@ -104,6 +155,11 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   backgroundOpacity: storedNumber(BG_OPACITY_KEY, 0.15),
   backgroundPosition: storedNumber(BG_POSITION_KEY, 50),
   backgroundScale: storedNumber(BG_SCALE_KEY, 100),
+  backgroundInEditor: storedBool(BG_IN_EDITOR_KEY, true),
+  backgroundBlur: Math.min(30, Math.max(0, storedNumber(BG_BLUR_KEY, 12))),
+  tabTextColor: storedColor(TAB_FG_KEY),
+  sidebarTextColor: storedColor(SIDEBAR_FG_KEY),
+  titleBarTextColor: storedColor(TITLEBAR_FG_KEY),
   fontSize: 14,
 
   loadTheme: async () => {
@@ -111,6 +167,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const theme = result.ok ? result.data : 'dark'
     const resolved = resolveTheme(theme)
     applyTheme(resolved)
+    applyChromeColors(get())
     set({ theme, resolved })
 
     const fsResult = await api.settings.getFontSize()
@@ -205,6 +262,35 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ backgroundScale: scale })
   },
 
+  setBackgroundInEditor: (show) => {
+    localStorage.setItem(BG_IN_EDITOR_KEY, String(show))
+    set({ backgroundInEditor: show })
+  },
+
+  setBackgroundBlur: (px) => {
+    const clamped = Math.min(30, Math.max(0, Math.round(px)))
+    localStorage.setItem(BG_BLUR_KEY, String(clamped))
+    set({ backgroundBlur: clamped })
+  },
+
+  setTabTextColor: (color) => {
+    setStoredColor(TAB_FG_KEY, color)
+    set({ tabTextColor: color })
+    applyChromeColors(get())
+  },
+
+  setSidebarTextColor: (color) => {
+    setStoredColor(SIDEBAR_FG_KEY, color)
+    set({ sidebarTextColor: color })
+    applyChromeColors(get())
+  },
+
+  setTitleBarTextColor: (color) => {
+    setStoredColor(TITLEBAR_FG_KEY, color)
+    set({ titleBarTextColor: color })
+    applyChromeColors(get())
+  },
+
   setFontSize: (size) => {
     const clamped = Math.min(24, Math.max(11, size))
     set({ fontSize: clamped })
@@ -240,3 +326,5 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     return all.find((t) => t.id === id) || BUILTIN_THEMES[0]
   },
 }))
+
+applyChromeColors(useThemeStore.getState())

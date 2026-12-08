@@ -10,7 +10,7 @@ export function BackgroundLayer() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-0 bg-no-repeat"
+      className="pointer-events-none absolute inset-0 -z-10 bg-no-repeat"
       style={{
         backgroundImage: `url(${backgroundImage})`,
         backgroundSize: `${backgroundScale}%`,

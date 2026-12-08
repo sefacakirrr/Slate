@@ -35,6 +35,15 @@ export const settings: Shape<typeof en> = {
       'Bu görsel hatırlanamayacak kadar büyük — şimdilik gösteriliyor ama yeniden başlatınca kaybolacak. Kalıcı olması için daha küçük bir görsel seç.',
     opacity: 'Opaklık: %{percent}',
     reposition: 'Yeniden konumlandır',
+    showInEditor: 'Düzenleyicide göster',
+    blur: 'Bulanıklık: {px}px',
+  },
+  chromeColors: {
+    heading: 'Arayüz yazı renkleri',
+    tabs: 'Sekmeler',
+    sidebar: 'Kenar çubuğu',
+    menu: 'Menü',
+    reset: 'Sıfırla',
   },
   vault: {
     heading: 'Kasa',

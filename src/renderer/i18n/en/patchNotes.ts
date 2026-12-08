@@ -2,7 +2,13 @@
 export const patchNotes = {
   title: "What's New",
   gotIt: 'Got it',
-  /** Highlights of v0.1.18, the current release. */
+  /** Highlights of v0.1.19, the current release. */
+  v0119: {
+    h01: 'The background image now shows behind your notes too, blurred so text stays easy to read; adjust the blur in Settings or toggle it from the tab bar',
+    h02: 'Menus, sidebar and tabs stay readable at any background opacity',
+    h03: 'Choose your own text colour for tabs, the sidebar and the title bar in Settings',
+  },
+  /** Highlights of v0.1.18. */
   v0118: {
     h01: 'Every note shows when it was created and last updated: next to its name in the sidebar and beside the file path',
     h02: 'List items get the time they were written, and an edited time when you change them later (turn it off in Settings)',
