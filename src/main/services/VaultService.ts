@@ -13,7 +13,15 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import type { TrashItem } from '@shared/types'
+import {
+  formatLocalStamp,
+  parseFrontmatter,
+  parseLocalStamp,
+  stripFrontmatter,
+  withCreatedFrontmatter,
+} from '@shared/frontmatter'
+import { stripItemStamps } from '@shared/itemStamp'
+import type { NoteTime, TrashItem } from '@shared/types'
 import { isEncryptedPath } from './EncryptionService'
 
 /** Extensions Slate treats as notes. User-decided at bootstrap. */
@@ -101,7 +109,8 @@ export class VaultService {
           }
         }
         const [content, s] = await Promise.all([readFile(f.abs, 'utf-8'), stat(f.abs)])
-        const lines = content.split('\n')
+        // Title/snippet ignore the frontmatter block and hidden item-stamp markers.
+        const lines = stripItemStamps(stripFrontmatter(content)).split('\n')
         const titleLine = lines.find((l) => l.trim().length > 0) ?? ''
         const title =
           stripFormatting(titleLine.replace(/^#+\s*/, '')) ||
@@ -122,6 +131,22 @@ export class VaultService {
     )
     items.sort((a, b) => b.mtime - a.mtime)
     return items
+  }
+
+  /**
+   * Created/updated times for every note. Reads only the first {@link HEAD_BYTES}
+   * bytes of each plaintext `.md`/`.markdown` file to find the `created:`
+   * frontmatter; otherwise (no block, `.txt`, locked `.md.enc`) created falls back
+   * to the filesystem birthtime and is flagged approximate.
+   */
+  async noteTimes(): Promise<NoteTime[]> {
+    const files = await this.collectNoteFiles()
+    return Promise.all(files.map((f) => noteTimeOf(f.abs, f.rel)))
+  }
+
+  /** One note's times (path is vault-safe). Same rules as {@link noteTimes}. */
+  async noteTime(relPath: string): Promise<NoteTime> {
+    return noteTimeOf(this.resolveSafe(relPath), normalizeRel(relPath))
   }
 
   /** Lists all subdirectory paths (vault-relative, forward-slash) excluding hidden/underscored ones. */
@@ -236,14 +261,18 @@ export class VaultService {
    * are a single atomic syscall — no temp-rename needed for an empty file, and
    * no check-then-write race. Throws `Error('file-exists')` if the path is taken.
    */
-  async createNote(relPath: string): Promise<void> {
+  async createNote(relPath: string, initialContent = ''): Promise<void> {
     assertValidName(relPath)
     const abs = this.resolveSafe(relPath)
     await mkdir(dirname(abs), { recursive: true })
 
     try {
       const handle = await open(abs, 'wx')
-      await handle.close()
+      try {
+        if (initialContent !== '') await handle.writeFile(initialContent, 'utf-8')
+      } finally {
+        await handle.close()
+      }
     } catch (err) {
       if (err instanceof Error && (err as NodeJS.ErrnoException).code === 'EEXIST') {
         throw new Error('file-exists')
@@ -694,6 +723,48 @@ async function readMeta(itemDir: string): Promise<TrashItem | null> {
 }
 
 /** A locked note's display title: strip `.enc` and the note extension. `a/b.md.enc` -> `b`. */
+/** Bytes read from the head of a file to find its frontmatter block. */
+const HEAD_BYTES = 512
+
+/**
+ * Body for a brand-new note: prepends `created:` frontmatter for markdown notes.
+ * `.txt` notes never get frontmatter; a body that already has a block is kept.
+ */
+export function newNoteContent(relPath: string, body = '', now: Date = new Date()): string {
+  if (!/\.(md|markdown)$/i.test(relPath)) return body
+  if (parseFrontmatter(body)) return body
+  return withCreatedFrontmatter(body, formatLocalStamp(now))
+}
+
+async function readHead(abs: string): Promise<string> {
+  const handle = await open(abs, 'r')
+  try {
+    const buf = Buffer.alloc(HEAD_BYTES)
+    const { bytesRead } = await handle.read(buf, 0, HEAD_BYTES, 0)
+    return buf.subarray(0, bytesRead).toString('utf-8')
+  } finally {
+    await handle.close()
+  }
+}
+
+/** Times for one file. `rel` is the path echoed back (vault-relative or absolute external). */
+export async function noteTimeOf(abs: string, rel: string): Promise<NoteTime> {
+  const s = await stat(abs)
+  const mtime = Math.floor(s.mtimeMs)
+  const birth = s.birthtimeMs > 0 ? Math.floor(s.birthtimeMs) : mtime
+  if (isEncryptedPath(rel) || !/\.(md|markdown)$/i.test(rel)) {
+    return { path: rel, mtime, created: birth, createdApprox: true }
+  }
+  try {
+    const fm = parseFrontmatter(await readHead(abs))
+    const ms = fm?.created ? parseLocalStamp(fm.created) : null
+    if (ms !== null) return { path: rel, mtime, created: ms, createdApprox: false }
+  } catch {
+    // unreadable head: fall back to birthtime
+  }
+  return { path: rel, mtime, created: birth, createdApprox: true }
+}
+
 function lockedNoteTitle(relPath: string): string {
   const base = relPath.split('/').pop() ?? relPath
   return base.slice(0, -ENC_SUFFIX.length).replace(/\.\w+$/, '')

@@ -4,6 +4,12 @@ import type { Shape } from '../translate'
 export const patchNotes: Shape<typeof en> = {
   title: 'Yenilikler',
   gotIt: 'Anladım',
+  v0118: {
+    h01: 'Her not ne zaman oluşturulduğunu ve son güncellendiğini gösterir: kenar çubuğunda adının yanında ve dosya yolunun yanında',
+    h02: 'Liste maddeleri yazıldıkları zamanı, sonradan değiştirince de düzenlenme zamanını gösterir (Ayarlar’dan kapatılabilir)',
+    h03: 'Yeni notlar oluşturulma tarihini dosyanın içinde saklar; kopyalama ve senkronda kaybolmaz',
+    h04: 'Biçimlendirilmiş metne dokunan bir seçimi renklendirmek veya vurgulamak artık ham işaret bırakmıyor',
+  },
   v0117: {
     h01: 'Mac sürümü geri döndü: DMG’yi indir ya da tek bir Terminal komutuyla güvenlik uyarısı olmadan kur',
     h02: 'Mac’te .md ve .txt dosyaları için “Birlikte Aç” listesinde Slate yer alıyor',

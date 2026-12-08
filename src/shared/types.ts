@@ -31,6 +31,17 @@ export type NoteListItem = {
   mtime: number
 }
 
+/**
+ * Per-note times (E17). `created` is the frontmatter `created:` when present,
+ * else the file birthtime (`createdApprox` = true). Locked notes are always approx.
+ */
+export type NoteTime = {
+  path: string
+  mtime: number
+  created: number
+  createdApprox: boolean
+}
+
 /** In-app update states (Epic 12), pushed from main via the `update:state` event. */
 export type UpdateStatus =
   | 'dev-disabled'

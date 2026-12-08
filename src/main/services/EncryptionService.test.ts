@@ -154,3 +154,13 @@ describe('EncryptionService session state', () => {
     expect(svc.isLocked('a.md')).toBe(false)
   })
 })
+
+describe('frontmatter and item stamps through lock/unlock (E17)', () => {
+  it('survive a seal/open round trip byte for byte', () => {
+    const svc = new EncryptionService()
+    svc.initPassword('pw')
+    const note =
+      '---\ncreated: 2026-12-08T10:56\n---\n- item {at:2026-12-08T10:56|ed:2026-12-09T08:00}\r\n'
+    expect(svc.openForSession(svc.sealForSession(note))).toBe(note)
+  })
+})

@@ -1,5 +1,10 @@
 /** settings strings (English source). */
 export const settings = {
+  itemTimestamps: {
+    label: 'Timestamp list items',
+    hint: 'When off, no new timestamps are added; existing ones stay visible.',
+    toggle: 'Toggle list item timestamps',
+  },
   title: 'Settings',
   theme: {
     heading: 'Theme',

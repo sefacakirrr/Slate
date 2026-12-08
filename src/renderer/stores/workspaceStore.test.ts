@@ -19,7 +19,12 @@ const { readNote, writeNote, getWorkspace, setWorkspace, getAutoSave, setAutoSav
   }),
 )
 
-const { listNotes } = vi.hoisted(() => ({ listNotes: vi.fn() }))
+const { listNotes, noteTime } = vi.hoisted(() => ({ listNotes: vi.fn(), noteTime: vi.fn() }))
+
+const { getItemTimestamps, setItemTimestamps } = vi.hoisted(() => ({
+  getItemTimestamps: vi.fn(),
+  setItemTimestamps: vi.fn(),
+}))
 
 const { externalRead, externalWrite } = vi.hoisted(() => ({
   externalRead: vi.fn(),
@@ -28,9 +33,16 @@ const { externalRead, externalWrite } = vi.hoisted(() => ({
 
 vi.mock('@renderer/api', () => ({
   api: {
-    vault: { readNote, writeNote, listNotes },
+    vault: { readNote, writeNote, listNotes, noteTime },
     external: { read: externalRead, write: externalWrite },
-    settings: { getWorkspace, setWorkspace, getAutoSave, setAutoSave },
+    settings: {
+      getWorkspace,
+      setWorkspace,
+      getAutoSave,
+      setAutoSave,
+      getItemTimestamps,
+      setItemTimestamps,
+    },
     tags: { list: vi.fn().mockResolvedValue({ ok: true, data: [] }) },
   },
 }))
@@ -55,6 +67,9 @@ beforeEach(() => {
   getWorkspace.mockResolvedValue(ok({ openTabs: [], activeTab: null }))
   getAutoSave.mockResolvedValue(ok(true))
   setAutoSave.mockResolvedValue(ok(undefined))
+  getItemTimestamps.mockResolvedValue(ok(true))
+  setItemTimestamps.mockResolvedValue(ok(undefined))
+  noteTime.mockResolvedValue(fail('x'))
 })
 
 const store = () => useWorkspaceStore.getState()
@@ -511,6 +526,19 @@ describe('auto-save (Epic 13)', () => {
     await vi.advanceTimersByTimeAsync(AUTO_SAVE_DEBOUNCE_MS)
 
     expect(writeNote).toHaveBeenCalledWith({ path: 'new.md', content: 'A edited' })
+  })
+
+  it('loadAutoSave also adopts the persisted itemTimestamps value', async () => {
+    useWorkspaceStore.setState({ itemTimestamps: true })
+    getItemTimestamps.mockResolvedValueOnce(ok(false))
+    await store().loadAutoSave()
+    expect(store().itemTimestamps).toBe(false)
+  })
+
+  it('setItemTimestamps updates the store and persists', async () => {
+    await store().setItemTimestamps(false)
+    expect(store().itemTimestamps).toBe(false)
+    expect(setItemTimestamps).toHaveBeenCalledWith(false)
   })
 
   it('loadAutoSave adopts the persisted value', async () => {

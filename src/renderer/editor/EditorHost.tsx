@@ -63,6 +63,7 @@ export function EditorHost() {
           doc: tab?.draft ?? '',
           onDocChange: (text) => useWorkspaceStore.getState().setTabDraft(activeTabPath, text),
           onSave: () => void useWorkspaceStore.getState().saveActiveTab(),
+          itemTimestamps: () => useWorkspaceStore.getState().itemTimestamps,
         },
         resolved,
         fontSize,

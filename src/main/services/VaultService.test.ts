@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { replaceWithTemp, VaultService } from './VaultService'
+import { newNoteContent, replaceWithTemp, VaultService } from './VaultService'
 
 // node builtins have non-configurable exports, so vi.spyOn can't replace
 // `rename`. Mock the module with a real passthrough that fails only when the
@@ -181,6 +181,53 @@ describe('createNote', () => {
   it('rejects when the note already exists', async () => {
     await vault.createNote('dup.md')
     await expect(vault.createNote('dup.md')).rejects.toThrow('file-exists')
+  })
+})
+
+describe('note times and frontmatter (E17)', () => {
+  const fm = '---\ncreated: 2020-01-02T03:04\n---\n'
+
+  it('createNote accepts initial content; newNoteContent skips .txt', async () => {
+    await vault.createNote('n.md', newNoteContent('n.md', '', new Date(2026, 11, 8, 10, 56)))
+    expect(await vault.readNote('n.md')).toBe('---\ncreated: 2026-12-08T10:56\n---\n')
+    expect(newNoteContent('n.txt', 'x')).toBe('x')
+    expect(newNoteContent('n.md', fm + 'x')).toBe(fm + 'x')
+  })
+
+  it('title and snippet ignore frontmatter and item stamps', async () => {
+    await writeFile(join(root, 'a.md'), fm + '# Real title\n- item {at:2026-12-08T10:56}\n')
+    await writeFile(join(root, 'plain.md'), '# Plain\nbody')
+    const d = await vault.listNotesDetailed()
+    const a = d.find((n) => n.path === 'a.md')
+    expect(a?.title).toBe('Real title')
+    expect(a?.snippet).toBe('# Real title - item')
+    expect(d.find((n) => n.path === 'plain.md')).toMatchObject({
+      title: 'Plain',
+      snippet: '# Plain body',
+    })
+  })
+
+  it('noteTimes reads frontmatter created; falls back to birthtime (approx)', async () => {
+    await writeFile(join(root, 'fm.md'), fm + 'x')
+    await writeFile(join(root, 'old.md'), 'no block')
+    await writeFile(join(root, 'bad.md'), '---\ncreated: nope\n---\nx')
+    await writeFile(join(root, 't.txt'), fm + 'x')
+    const times = await vault.noteTimes()
+    const by = (p: string) => times.find((t) => t.path === p)
+    expect(by('fm.md')).toMatchObject({
+      created: new Date(2020, 0, 2, 3, 4).getTime(),
+      createdApprox: false,
+    })
+    expect(by('old.md')?.createdApprox).toBe(true)
+    expect(by('bad.md')?.createdApprox).toBe(true)
+    expect(by('t.txt')?.createdApprox).toBe(true)
+    expect((await vault.statMtime('fm.md')) === by('fm.md')?.mtime).toBe(true)
+    expect(await vault.noteTime('fm.md')).toEqual(by('fm.md'))
+  })
+
+  it('noteTime on a locked note is approximate', async () => {
+    await writeFile(join(root, 'x.md.enc'), Buffer.from([1, 2, 3]))
+    expect((await vault.noteTime('x.md.enc')).createdApprox).toBe(true)
   })
 })
 

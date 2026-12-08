@@ -1,4 +1,5 @@
-import { resolve } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { isAbsolute, resolve } from 'node:path'
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@shared/ipc'
 import type { Language, ReminderRecord } from '@shared/types'
 import {
@@ -23,7 +24,7 @@ import { reconcileIndex } from '../services/reconcile'
 import type { SearchService } from '../services/SearchService'
 import type { SettingsService } from '../services/SettingsService'
 import type { UpdateService } from '../services/UpdateService'
-import { type Remover, VaultService } from '../services/VaultService'
+import { newNoteContent, type Remover, VaultService } from '../services/VaultService'
 import { applyLaunchAtLogin } from '../windows/loginItem'
 import type { WindowManager } from '../windows/WindowManager'
 
@@ -135,6 +136,11 @@ function buildHandlers(deps: Deps): HandlerMap {
       await deps.settings.setAutoSave(autoSave)
       return undefined
     },
+    'settings:getItemTimestamps': () => deps.settings.getItemTimestamps(),
+    'settings:setItemTimestamps': async (v) => {
+      await deps.settings.setItemTimestamps(v)
+      return undefined
+    },
     'settings:getNoteOrder': () => deps.settings.getNoteOrder(),
     'settings:setNoteOrder': async (req) => {
       await deps.settings.setNoteOrder(req.folder, req.names)
@@ -182,6 +188,18 @@ function buildHandlers(deps: Deps): HandlerMap {
     'vault:listNotes': async () => (await vault()).listNotes(),
     'vault:listDirs': async () => (await vault()).listDirs(),
     'vault:listDetailed': async () => (await vault()).listNotesDetailed(),
+    'vault:noteTimes': async () => (await vault()).noteTimes(),
+    'vault:noteTime': async (path) => {
+      // External files: allowlisted absolute paths only; no frontmatter lookup.
+      if (isAbsolute(path)) {
+        if (!deps.external.isAllowed(path)) throw new Error('not-allowed')
+        const s = await stat(path)
+        const mtime = Math.floor(s.mtimeMs)
+        const created = s.birthtimeMs > 0 ? Math.floor(s.birthtimeMs) : mtime
+        return { path, mtime, created, createdApprox: true }
+      }
+      return (await vault()).noteTime(path)
+    },
     'vault:readNote': async (path) => {
       const v = await vault()
       // A locked note requires an unlocked vault; return decrypted plaintext.
@@ -228,9 +246,10 @@ function buildHandlers(deps: Deps): HandlerMap {
       }),
     'vault:createNote': async (path) => {
       const v = await vault()
-      await v.createNote(path)
+      const initial = newNoteContent(path)
+      await v.createNote(path, initial)
       try {
-        deps.index.indexNote(path, '', await v.statMtime(path))
+        deps.index.indexNote(path, initial, await v.statMtime(path))
       } catch (err) {
         console.error('index createNote failed:', err)
       }
@@ -413,10 +432,11 @@ function buildHandlers(deps: Deps): HandlerMap {
       const now = new Date()
       const pad = (n: number) => String(n).padStart(2, '0')
       const filename = `quick-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.md`
+      const body = newNoteContent(filename, req.content, now)
       await v.createNote(filename)
-      await v.writeNote(filename, req.content)
+      await v.writeNote(filename, body)
       try {
-        deps.index.indexNote(filename, req.content, await v.statMtime(filename))
+        deps.index.indexNote(filename, body, await v.statMtime(filename))
       } catch (err) {
         console.error('index capture:save failed:', err)
       }
@@ -584,8 +604,9 @@ function buildHandlers(deps: Deps): HandlerMap {
         // folder already exists
       }
       try {
-        await v.createNote(path)
-        tryIndex('dailynotes:open', () => deps.index.indexNote(path, '', 0))
+        const initial = newNoteContent(path)
+        await v.createNote(path, initial)
+        tryIndex('dailynotes:open', () => deps.index.indexNote(path, initial, 0))
       } catch {
         // note already exists
       }
@@ -636,6 +657,8 @@ export function registerIpcHandlers(ipc: IpcMain, deps: Deps): void {
   register(ipc, 'settings:setWorkspace', handlers['settings:setWorkspace'])
   register(ipc, 'settings:getTheme', handlers['settings:getTheme'])
   register(ipc, 'settings:setTheme', handlers['settings:setTheme'])
+  register(ipc, 'settings:getItemTimestamps', handlers['settings:getItemTimestamps'])
+  register(ipc, 'settings:setItemTimestamps', handlers['settings:setItemTimestamps'])
   register(ipc, 'settings:getAutoSave', handlers['settings:getAutoSave'])
   register(ipc, 'settings:setAutoSave', handlers['settings:setAutoSave'])
   register(ipc, 'settings:getNoteOrder', handlers['settings:getNoteOrder'])
@@ -652,6 +675,8 @@ export function registerIpcHandlers(ipc: IpcMain, deps: Deps): void {
   register(ipc, 'vault:listNotes', handlers['vault:listNotes'])
   register(ipc, 'vault:listDirs', handlers['vault:listDirs'])
   register(ipc, 'vault:listDetailed', handlers['vault:listDetailed'])
+  register(ipc, 'vault:noteTimes', handlers['vault:noteTimes'])
+  register(ipc, 'vault:noteTime', handlers['vault:noteTime'])
   register(ipc, 'vault:readNote', handlers['vault:readNote'])
   register(ipc, 'vault:writeNote', handlers['vault:writeNote'])
   register(ipc, 'vault:createNote', handlers['vault:createNote'])

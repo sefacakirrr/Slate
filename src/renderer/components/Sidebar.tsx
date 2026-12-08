@@ -5,6 +5,7 @@ import { NotesList } from '@renderer/components/NotesList'
 import { SettingsPanel } from '@renderer/components/SettingsPanel'
 import { TrashPanel } from '@renderer/components/TrashPanel'
 import { useT } from '@renderer/i18n'
+import { formatDate } from '@renderer/lib/time'
 import { useCalendarStore } from '@renderer/stores/calendarStore'
 import { isLockedPath, useEncryptionStore } from '@renderer/stores/encryptionStore'
 import { useNoticeStore } from '@renderer/stores/noticeStore'
@@ -633,60 +634,82 @@ function TreeRow({
         )}
         <span className="truncate">{label}</span>
       </button>
-      {/* Pin as a desktop sticky (Epic 11). Locked notes can't be stickies in v1. */}
-      {!locked && (
-        <button
-          type="button"
-          onClick={() => window.api.window.sticky.open(node.path)}
-          title={t('sidebar.tree.pinAsSticky')}
-          className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-accent-300 group-hover:visible light:hover:bg-slate-200 light:hover:text-slate-700"
-        >
-          <Pin className="size-3.5" aria-hidden="true" />
-          <span className="sr-only">{t('sidebar.tree.pinLabel', { label })}</span>
-        </button>
-      )}
-      {/* Rename works for locked notes too: it's a filesystem rename that keeps the
-          `.<ext>.enc` suffix and needs no decryption (works even while locked). */}
-      <button
-        type="button"
-        onClick={startRename}
-        title={t('sidebar.tree.renameNote')}
-        className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-slate-200 group-hover:visible light:hover:bg-slate-200 light:hover:text-slate-700"
-      >
-        <Pencil className="size-3.5" aria-hidden="true" />
-        <span className="sr-only">{t('sidebar.tree.renameLabel', { label })}</span>
-      </button>
-      {locked ? (
-        <button
-          type="button"
-          onClick={() => unlockNoteAction(node.path)}
-          title={t('sidebar.tree.unlockNote')}
-          className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-amber-400 group-hover:visible light:hover:bg-slate-200"
-        >
-          <LockOpen className="size-3.5" aria-hidden="true" />
-          <span className="sr-only">{t('sidebar.tree.unlockLabel', { label })}</span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => lockNoteAction(node.path)}
-          title={t('sidebar.tree.lockNote')}
-          className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-amber-400 group-hover:visible light:hover:bg-slate-200"
-        >
-          <Lock className="size-3.5" aria-hidden="true" />
-          <span className="sr-only">{t('sidebar.tree.lockLabel', { label })}</span>
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={() => onRequestDelete(node.path)}
-        title={t('sidebar.tree.deleteNote')}
-        className="invisible mr-1 rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-red-400 group-hover:visible light:hover:bg-slate-200"
-      >
-        <Trash2 className="size-3.5" aria-hidden="true" />
-        <span className="sr-only">{t('sidebar.tree.deleteLabel', { label })}</span>
-      </button>
+      {/* Time and actions share one cell: the relative updated time (E17) is hidden on
+          row hover/focus and the action buttons take its place, with no width change. */}
+      <div className="grid shrink-0 items-center justify-items-end">
+        <NoteRowTime path={node.path} />
+        <div className="col-start-1 row-start-1 flex items-center">
+          {/* Pin as a desktop sticky (Epic 11). Locked notes can't be stickies in v1. */}
+          {!locked && (
+            <button
+              type="button"
+              onClick={() => window.api.window.sticky.open(node.path)}
+              title={t('sidebar.tree.pinAsSticky')}
+              className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-accent-300 group-hover:visible group-focus-within:visible light:hover:bg-slate-200 light:hover:text-slate-700"
+            >
+              <Pin className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{t('sidebar.tree.pinLabel', { label })}</span>
+            </button>
+          )}
+          {/* Rename works for locked notes too: it's a filesystem rename that keeps the
+              `.<ext>.enc` suffix and needs no decryption (works even while locked). */}
+          <button
+            type="button"
+            onClick={startRename}
+            title={t('sidebar.tree.renameNote')}
+            className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-slate-200 group-hover:visible group-focus-within:visible light:hover:bg-slate-200 light:hover:text-slate-700"
+          >
+            <Pencil className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">{t('sidebar.tree.renameLabel', { label })}</span>
+          </button>
+          {locked ? (
+            <button
+              type="button"
+              onClick={() => unlockNoteAction(node.path)}
+              title={t('sidebar.tree.unlockNote')}
+              className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-amber-400 group-hover:visible group-focus-within:visible light:hover:bg-slate-200"
+            >
+              <LockOpen className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{t('sidebar.tree.unlockLabel', { label })}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => lockNoteAction(node.path)}
+              title={t('sidebar.tree.lockNote')}
+              className="invisible rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-amber-400 group-hover:visible group-focus-within:visible light:hover:bg-slate-200"
+            >
+              <Lock className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">{t('sidebar.tree.lockLabel', { label })}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onRequestDelete(node.path)}
+            title={t('sidebar.tree.deleteNote')}
+            className="invisible mr-1 rounded p-1 text-slate-500 transition hover:bg-slate-700 hover:text-red-400 group-hover:visible group-focus-within:visible light:hover:bg-slate-200"
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">{t('sidebar.tree.deleteLabel', { label })}</span>
+          </button>
+        </div>
+      </div>
     </div>
+  )
+}
+
+/** Relative "updated" time at a note row's right end (SPEC 1A); hidden while the row shows actions. */
+function NoteRowTime({ path }: { path: string }) {
+  const mtime = useVaultStore((s) => s.times[path]?.mtime)
+  useT() // re-render on language change (relative labels are localized)
+  if (mtime === undefined) return null
+  return (
+    <span
+      data-testid="note-row-time"
+      className="col-start-1 row-start-1 mr-2 whitespace-nowrap text-[11px] tabular-nums text-slate-400 group-focus-within:hidden group-hover:hidden light:text-slate-500"
+    >
+      {formatDate(mtime)}
+    </span>
   )
 }
 

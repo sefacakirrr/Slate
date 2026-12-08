@@ -15,6 +15,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view'
+import { ITEM_STAMP_RE, LIST_ITEM_RE } from '@shared/itemStamp'
 import {
   type FormatTarget,
   findFontSizes,
@@ -25,6 +26,7 @@ import {
   removeTextColor,
   type TextColor,
 } from './formatting'
+import { ItemStampWidget } from './itemStampWidget'
 
 export type HighlightColor =
   | 'yellow'
@@ -192,6 +194,38 @@ export interface Markup {
   styled: StyledRange[]
   /** `{align:X}` markers at line starts. */
   aligns: { from: number; to: number; align: Alignment }[]
+  /** ` {at:…|ed:…}` item-stamp markers at list-item line ends (also in `hidden`). */
+  stamps: StampRange[]
+}
+
+export interface StampRange {
+  from: number
+  to: number
+  at: string
+  ed?: string
+}
+
+/** Start offset of the line containing `pos`. */
+export function lineStartOf(doc: string, pos: number): number {
+  return pos <= 0 ? 0 : doc.lastIndexOf('\n', pos - 1) + 1
+}
+
+/** Item-stamp markers (ending a list-item line) in `text`; code must already be masked. */
+export function findItemStamps(text: string): StampRange[] {
+  const out: StampRange[] = []
+  ITEM_STAMP_RE.lastIndex = 0
+  for (let m = ITEM_STAMP_RE.exec(text); m !== null; m = ITEM_STAMP_RE.exec(text)) {
+    const lineStart = lineStartOf(text, m.index)
+    if (!LIST_ITEM_RE.test(text.slice(lineStart, m.index))) continue
+    out.push({
+      from: m.index,
+      to: m.index + m[0].length,
+      at: m[1],
+      ...(m[2] === undefined ? {} : { ed: m[2] }),
+    })
+  }
+  ITEM_STAMP_RE.lastIndex = 0
+  return out
 }
 
 export interface CodeHints {
@@ -269,7 +303,15 @@ export function collectMarkup(doc: string, hints: CodeHints = {}): Markup {
   const aligns = findAlignments(text)
   for (const a of aligns) hidden.push({ from: a.from, to: a.to })
 
-  return { hidden: mergeRanges(hidden), styled: styled.filter((s) => s.from < s.to), aligns }
+  const stamps = findItemStamps(text)
+  for (const st of stamps) hidden.push({ from: st.from, to: st.to })
+
+  return {
+    hidden: mergeRanges(hidden),
+    styled: styled.filter((s) => s.from < s.to),
+    aligns,
+    stamps,
+  }
 }
 
 /**
@@ -293,7 +335,7 @@ function mergeRanges(ranges: TextRange[]): TextRange[] {
 }
 
 /** Code regions the markdown parser knows about (empty for non-markdown docs). */
-function codeHintsFromTree(state: EditorState): CodeHints {
+export function codeHintsFromTree(state: EditorState): CodeHints {
   const block: TextRange[] = []
   const inline: TextRange[] = []
   syntaxTree(state).iterate({
@@ -346,8 +388,24 @@ function buildDecorations(state: EditorState): {
   const isDark = document.documentElement.classList.contains('dark')
   const markup = collectMarkup(state.doc.toString(), codeHintsFromTree(state))
 
-  const hiddenRanges: Range<Decoration>[] = markup.hidden.map((r) => hiddenDeco.range(r.from, r.to))
+  const hiddenRanges: Range<Decoration>[] = markup.hidden.map((r) => {
+    const st = markup.stamps.find((x) => x.from === r.from && x.to === r.to)
+    if (!st) return hiddenDeco.range(r.from, r.to)
+    return Decoration.replace({ widget: new ItemStampWidget(st.at, st.ed, isDark) }).range(
+      r.from,
+      r.to,
+    )
+  })
   const all: Range<Decoration>[] = [...hiddenRanges]
+  for (const st of markup.stamps) {
+    // Room for the right-aligned label so the item text wraps left of it.
+    const room = st.ed !== undefined && st.ed !== st.at ? 190 : 92
+    all.push(
+      Decoration.line({
+        attributes: { style: `position: relative; padding-right: ${room}px;` },
+      }).range(state.doc.lineAt(st.from).from),
+    )
+  }
   for (const s of markup.styled) {
     all.push(Decoration.mark({ attributes: { style: styleFor(s, isDark) } }).range(s.from, s.to))
   }
@@ -513,6 +571,12 @@ export function planMarkerDeletion(
     }
   }
 
+  // Deleting the line break after a stamped item (joining the next line) takes
+  // the stamp along: it would otherwise end up mid-line as raw text.
+  for (const st of markup.stamps) {
+    if (st.to === from && to > from) from = st.from
+  }
+
   // A span whose visible text is entirely deleted goes with its markers.
   const spans = markedSpans(markup)
   for (let grew = true; grew; ) {
@@ -533,7 +597,12 @@ export function planMarkerDeletion(
     if (h.to <= from || h.from >= to) continue
     const owners = spans.filter((s) => s.open === h || s.close === h)
     let deletable: boolean
-    if (owners.length > 0) {
+    if (markup.stamps.some((x) => x.from === h.from && x.to === h.to)) {
+      // Goes with a join of the next line, or with the item's bullet.
+      const lineStart = lineStartOf(doc, h.from)
+      const bullet = LIST_ITEM_RE.exec(doc.slice(lineStart, h.from))
+      deletable = to > h.to || from <= lineStart + (bullet === null ? 0 : bullet[0].length)
+    } else if (owners.length > 0) {
       deletable = owners.every((s) => from <= s.open.from && s.close.to <= to)
     } else {
       // `{align:X}`: goes with the line break before it, or with the whole line.

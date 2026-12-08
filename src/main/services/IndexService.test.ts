@@ -41,6 +41,18 @@ describe('indexNote', () => {
     expect(paths('elephant')).toEqual([])
   })
 
+  it('keeps frontmatter and item stamps out of the index (E17)', () => {
+    const body =
+      '---\ncreated: 2026-12-08T10:56\n---\n- apple {at:2026-12-08T10:56|ed:2026-12-09T11:00}\n'
+    index.indexNote('a.md', body, 1)
+    expect(paths('apple')).toEqual(['a.md'])
+    expect(paths('created')).toEqual([])
+    expect(paths('2026')).toEqual([])
+    index.rebuild([{ path: 'b.md', mtime: 1, content: body }])
+    expect(paths('apple')).toEqual(['b.md'])
+    expect(paths('created')).toEqual([])
+  })
+
   it('refuses to index a locked (.md.enc) note — the security boundary at the index layer', () => {
     index.indexNote('secret.md.enc', 'topsecretword should not be searchable', 1)
     expect(paths('topsecretword')).toEqual([])

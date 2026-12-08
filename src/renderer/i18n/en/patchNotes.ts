@@ -2,7 +2,14 @@
 export const patchNotes = {
   title: "What's New",
   gotIt: 'Got it',
-  /** Highlights of v0.1.17, the current release. */
+  /** Highlights of v0.1.18, the current release. */
+  v0118: {
+    h01: 'Every note shows when it was created and last updated: next to its name in the sidebar and beside the file path',
+    h02: 'List items get the time they were written, and an edited time when you change them later (turn it off in Settings)',
+    h03: 'New notes keep their creation date inside the file, so it survives copying and syncing',
+    h04: 'Coloring or highlighting a selection that touches already formatted text no longer leaves raw markers behind',
+  },
+  /** Highlights of v0.1.17. */
   v0117: {
     h01: 'Slate for Mac is back: download the DMG, or install with one Terminal command that opens without a security warning',
     h02: 'On Mac, Slate is listed under “Open With” for .md and .txt files',

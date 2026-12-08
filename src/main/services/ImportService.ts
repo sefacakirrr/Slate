@@ -7,7 +7,7 @@ import { rtfToNote } from './importers/rtf'
 import { textFileToNote } from './importers/text'
 import { txtToNote } from './importers/txt'
 import type { ImportedAttachment, ImportedNote } from './importers/types'
-import type { VaultService } from './VaultService'
+import { newNoteContent, type VaultService } from './VaultService'
 
 /** What kind of source a scan identified. */
 export type ImportSourceKind = 'folder' | 'notion-zip'
@@ -246,7 +246,7 @@ export class ImportService {
       onProgress?.({ done: i, total: notes.length, currentFile: note.name })
       try {
         const target = this.resolveConflictFree(targetFolder, note.name, existing)
-        await this.vault.writeNote(target, note.content)
+        await this.vault.writeNote(target, newNoteContent(target, note.content))
         existing.add(target.toLowerCase())
         imported++
       } catch {

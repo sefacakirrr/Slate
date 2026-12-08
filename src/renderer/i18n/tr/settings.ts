@@ -2,6 +2,11 @@ import type { settings as en } from '../en/settings'
 import type { Shape } from '../translate'
 
 export const settings: Shape<typeof en> = {
+  itemTimestamps: {
+    label: 'Liste maddelerine zaman ekle',
+    hint: 'Kapalıyken yeni zaman eklenmez; mevcut zamanlar görünmeye devam eder.',
+    toggle: 'Liste maddesi zamanlarını aç/kapat',
+  },
   title: 'Ayarlar',
   theme: {
     heading: 'Tema',

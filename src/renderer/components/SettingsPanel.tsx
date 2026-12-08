@@ -56,6 +56,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const lockVaultNow = useEncryptionStore((s) => s.lockVaultNow)
   const autoSave = useWorkspaceStore((s) => s.autoSave)
   const setAutoSave = useWorkspaceStore((s) => s.setAutoSave)
+  const itemTimestamps = useWorkspaceStore((s) => s.itemTimestamps)
+  const setItemTimestamps = useWorkspaceStore((s) => s.setItemTimestamps)
   const [rebuilding, setRebuilding] = useState(false)
   const [rebuildStatus, setRebuildStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [update, setUpdate] = useState<UpdateState | { status: 'idle' }>({ status: 'idle' })
@@ -369,6 +371,34 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 }`}
               />
               <span className="sr-only">{t('settings.editing.toggleAutoSave')}</span>
+            </button>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-xs text-slate-300 dark:text-slate-300 light:text-slate-700">
+                {t('settings.itemTimestamps.label')}
+              </span>
+              <p className="text-xs text-slate-500 light:text-slate-400">
+                {t('settings.itemTimestamps.hint')}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={itemTimestamps}
+              onClick={() => void setItemTimestamps(!itemTimestamps)}
+              className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+                itemTimestamps
+                  ? 'bg-accent-600'
+                  : 'bg-slate-700 dark:bg-slate-700 light:bg-slate-300'
+              }`}
+            >
+              <span
+                className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white transition-transform ${
+                  itemTimestamps ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+              <span className="sr-only">{t('settings.itemTimestamps.toggle')}</span>
             </button>
           </div>
           <div className="mt-3">

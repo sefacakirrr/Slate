@@ -2,6 +2,10 @@ import type { editor as en } from '../en/editor'
 import type { Shape } from '../translate'
 
 export const editor: Shape<typeof en> = {
+  itemStamp: {
+    written: 'Yazıldı',
+    edited: 'Düzenlendi',
+  },
   toolbar: {
     bold: 'Kalın ({shortcut})',
     italic: 'İtalik ({shortcut})',

@@ -130,6 +130,17 @@ describe('SettingsService', () => {
     })
   })
 
+  describe('itemTimestamps (E17)', () => {
+    it('defaults to true, persists, and defaults true for old files', async () => {
+      expect(await new SettingsService(filePath).getItemTimestamps()).toBe(true)
+      await new SettingsService(filePath).setItemTimestamps(false)
+      expect(await new SettingsService(filePath).getItemTimestamps()).toBe(false)
+      const { writeFile } = await import('node:fs/promises')
+      await writeFile(filePath, JSON.stringify({ vaultPath: 'C:/v' }), 'utf-8')
+      expect(await new SettingsService(filePath).getItemTimestamps()).toBe(true)
+    })
+  })
+
   describe('noteOrder (sidebar drag-to-reorder)', () => {
     it('defaults to {} when never set', async () => {
       expect(await new SettingsService(filePath).getNoteOrder()).toEqual({})

@@ -19,6 +19,11 @@ export const app = {
     lockedBody: 'Enter the vault password to view and edit it.',
     unlock: 'Unlock',
   },
+  noteTime: {
+    created: 'Created',
+    updated: 'Updated',
+    approx: 'No creation date in this note; estimated from the file system',
+  },
   confirmDialog: {
     cancel: 'Cancel',
     confirm: 'Delete',

@@ -13,6 +13,7 @@ import type {
   ImportScanInfo,
   Language,
   NoteListItem,
+  NoteTime,
   OpenFileRequest,
   ReminderFiredPayload,
   ReminderRecord,
@@ -44,6 +45,9 @@ export type IpcCommands = {
   /** Auto-save toggle (Epic 13). */
   'settings:getAutoSave': { request: undefined; response: boolean }
   'settings:setAutoSave': { request: boolean; response: undefined }
+  /** Timestamp list items on/off (E17). */
+  'settings:getItemTimestamps': { request: undefined; response: boolean }
+  'settings:setItemTimestamps': { request: boolean; response: undefined }
   /** Custom sidebar ordering: folder path ('' = root) → child names in order. */
   'settings:getNoteOrder': { request: undefined; response: Record<string, string[]> }
   'settings:setNoteOrder': { request: { folder: string; names: string[] }; response: undefined }
@@ -61,6 +65,10 @@ export type IpcCommands = {
   'vault:listNotes': { request: undefined; response: string[] }
   'vault:listDirs': { request: undefined; response: string[] }
   'vault:listDetailed': { request: undefined; response: NoteListItem[] }
+  /** Created/updated for every note (E17). */
+  'vault:noteTimes': { request: undefined; response: NoteTime[] }
+  /** One note's times; vault-relative or allowlisted external absolute path. */
+  'vault:noteTime': { request: string; response: NoteTime }
   'vault:readNote': { request: string; response: string }
   'vault:writeNote': {
     request: { path: string; content: string }
@@ -217,6 +225,8 @@ export type Api = {
     setTheme: (theme: ThemeMode) => Promise<IpcResult<undefined>>
     getAutoSave: () => Promise<IpcResult<boolean>>
     setAutoSave: (autoSave: boolean) => Promise<IpcResult<undefined>>
+    getItemTimestamps: () => Promise<IpcResult<boolean>>
+    setItemTimestamps: (itemTimestamps: boolean) => Promise<IpcResult<undefined>>
     getNoteOrder: () => Promise<IpcResult<Record<string, string[]>>>
     setNoteOrder: (req: { folder: string; names: string[] }) => Promise<IpcResult<undefined>>
     getFontSize: () => Promise<IpcResult<number>>
@@ -237,6 +247,8 @@ export type Api = {
     listNotes: () => Promise<IpcResult<string[]>>
     listDirs: () => Promise<IpcResult<string[]>>
     listDetailed: () => Promise<IpcResult<NoteListItem[]>>
+    noteTimes: () => Promise<IpcResult<NoteTime[]>>
+    noteTime: (path: string) => Promise<IpcResult<NoteTime>>
     readNote: (path: string) => Promise<IpcResult<string>>
     writeNote: (req: { path: string; content: string }) => Promise<IpcResult<undefined>>
     createNote: (path: string) => Promise<IpcResult<undefined>>

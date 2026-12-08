@@ -1,24 +1,11 @@
 import { api } from '@renderer/api'
-import { currentLocale, t as translate, useT } from '@renderer/i18n'
+import { useT } from '@renderer/i18n'
+import { formatDate } from '@renderer/lib/time'
 import { isLockedPath, useEncryptionStore } from '@renderer/stores/encryptionStore'
 import { useWorkspaceStore } from '@renderer/stores/workspaceStore'
 import type { NoteListItem } from '@shared/types'
 import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-
-function formatDate(mtime: number): string {
-  const d = new Date(mtime)
-  const now = new Date()
-  const diffMs = now.getTime() - d.getTime()
-  const diffDays = Math.floor(diffMs / 86400000)
-
-  if (diffDays === 0) {
-    return d.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
-  }
-  if (diffDays === 1) return translate('common.time.yesterday')
-  if (diffDays < 7) return translate('common.time.daysAgo', { count: diffDays })
-  return d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
-}
 
 export function NotesList() {
   const t = useT()

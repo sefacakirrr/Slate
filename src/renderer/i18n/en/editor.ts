@@ -1,5 +1,9 @@
 /** editor strings (English source). */
 export const editor = {
+  itemStamp: {
+    written: 'Written',
+    edited: 'Edited',
+  },
   /** Floating formatting toolbar shown over a selection. `{shortcut}` is e.g. "Ctrl+B". */
   toolbar: {
     bold: 'Bold ({shortcut})',

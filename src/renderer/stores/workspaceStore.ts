@@ -5,6 +5,7 @@ import { isExternalTabPath } from '@renderer/stores/externalPath'
 import { useNoticeStore } from '@renderer/stores/noticeStore'
 import { useTagsStore } from '@renderer/stores/tagsStore'
 import { describeVaultError } from '@renderer/stores/vaultErrors'
+import { useVaultStore } from '@renderer/stores/vaultStore'
 import { create } from 'zustand'
 
 export type Tab = {
@@ -44,6 +45,9 @@ type WorkspaceState = {
    * persisted value loads; `loadAutoSave` sets the real value on startup.
    */
   autoSave: boolean
+  /** Stamp new list items with a time (E17); the editor reads this. */
+  itemTimestamps: boolean
+  setItemTimestamps: (enabled: boolean) => Promise<void>
 
   /** Reads the persisted auto-save setting on startup. */
   loadAutoSave: () => Promise<void>
@@ -246,10 +250,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   pendingClose: null,
   closeQueue: [],
   autoSave: false,
+  itemTimestamps: true,
+
+  setItemTimestamps: async (enabled) => {
+    set({ itemTimestamps: enabled })
+    await api.settings.setItemTimestamps(enabled)
+  },
 
   loadAutoSave: async () => {
     const result = await api.settings.getAutoSave()
     if (result.ok) set({ autoSave: result.data })
+    // Loaded alongside autoSave (same startup call) so App.tsx needs no change.
+    const stamps = await api.settings.getItemTimestamps()
+    if (stamps.ok) set({ itemTimestamps: stamps.data })
   },
 
   setAutoSave: async (enabled) => {
@@ -429,6 +442,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }))
     // External files aren't indexed, so their tags never change.
     if (!external) void useTagsStore.getState().loadTags()
+    // Keep the "Updated" time of the saved note current (sidebar + path bar).
+    void useVaultStore.getState().refreshTime(tab.path)
   },
 
   saveActiveTab: async () => {

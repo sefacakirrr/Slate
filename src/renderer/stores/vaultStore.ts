@@ -2,6 +2,7 @@ import { api } from '@renderer/api'
 import { useTagsStore } from '@renderer/stores/tagsStore'
 import { useTrashStore } from '@renderer/stores/trashStore'
 import { useWorkspaceStore } from '@renderer/stores/workspaceStore'
+import type { NoteTime } from '@shared/types'
 import { create } from 'zustand'
 
 type VaultState = {
@@ -14,6 +15,10 @@ type VaultState = {
   fileList: string[]
   /** Flat list of vault-relative folder paths (no trailing slash). */
   folderList: string[]
+  /** Created/updated times keyed by vault-relative note path (E17). */
+  times: Record<string, NoteTime>
+  /** Re-reads one note's times (after a save); no-op on failure. */
+  refreshTime: (path: string) => Promise<void>
   /** True while the file list is being (re)loaded. */
   treeLoading: boolean
   /**
@@ -74,6 +79,15 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   fileList: [],
   folderList: [],
   treeLoading: false,
+  times: {},
+  refreshTime: async (path) => {
+    try {
+      const result = await api.vault.noteTime(path)
+      if (result.ok) set((s) => ({ times: { ...s.times, [path]: result.data } }))
+    } catch (err) {
+      console.error(`refreshTime failed for ${path}: ${String(err)}`)
+    }
+  },
   offerFirstRunImport: false,
   dismissFirstRunImport: () => set({ offerFirstRunImport: false }),
 
@@ -117,10 +131,15 @@ export const useVaultStore = create<VaultState>((set, get) => ({
 
   loadFiles: async () => {
     set({ treeLoading: true })
-    const [notes, dirs] = await Promise.all([api.vault.listNotes(), api.vault.listDirs()])
+    const [notes, dirs, noteTimes] = await Promise.all([
+      api.vault.listNotes(),
+      api.vault.listDirs(),
+      Promise.resolve(api.vault.noteTimes?.()).catch(() => null),
+    ])
     set({
       fileList: notes.ok ? notes.data : [],
       folderList: dirs.ok ? dirs.data : [],
+      times: noteTimes?.ok ? Object.fromEntries(noteTimes.data.map((n) => [n.path, n])) : {},
       treeLoading: false,
     })
   },

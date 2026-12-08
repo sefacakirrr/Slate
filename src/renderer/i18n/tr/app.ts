@@ -21,6 +21,11 @@ export const app: Shape<typeof en> = {
     lockedBody: 'Görüntülemek ve düzenlemek için kasa parolasını gir.',
     unlock: 'Kilidi aç',
   },
+  noteTime: {
+    created: 'Oluşturuldu',
+    updated: 'Güncellendi',
+    approx: 'Bu notta oluşturulma bilgisi yok; dosya sisteminden tahmin edildi',
+  },
   confirmDialog: {
     cancel: 'İptal',
     confirm: 'Sil',

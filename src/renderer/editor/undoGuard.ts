@@ -1,6 +1,7 @@
 import { redo, undo } from '@codemirror/commands'
 import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { editEpoch, lastHistoryStepWasStamp } from './itemStamp'
 
 /**
  * Makes CodeMirror the sole owner of undo/redo.
@@ -14,12 +15,22 @@ import { EditorView, keymap } from '@codemirror/view'
  * cancel any `historyUndo`/`historyRedo` beforeinput (menu/OS-triggered).
  */
 export function undoGuardExtension() {
+  // A list-item stamp written on leaving an item is a history step of its own;
+  // undoing it also takes back the edit it stamped (and redo restores both).
+  const chained = new WeakMap<EditorView, number>()
   const runUndo = (view: EditorView) => {
     undo(view)
+    if (lastHistoryStepWasStamp(view.state)) {
+      const epoch = editEpoch(view.state)
+      if (undo(view)) chained.set(view, epoch)
+    }
     return true
   }
   const runRedo = (view: EditorView) => {
     redo(view)
+    const pending = chained.get(view)
+    chained.delete(view)
+    if (pending !== undefined && pending === editEpoch(view.state)) redo(view)
     return true
   }
   return [
@@ -35,12 +46,12 @@ export function undoGuardExtension() {
         beforeinput(event, view) {
           if (event.inputType === 'historyUndo') {
             event.preventDefault()
-            undo(view)
+            runUndo(view)
             return true
           }
           if (event.inputType === 'historyRedo') {
             event.preventDefault()
-            redo(view)
+            runRedo(view)
             return true
           }
           return false

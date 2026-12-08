@@ -1,6 +1,13 @@
+import { stripFrontmatter } from '@shared/frontmatter'
+import { stripItemStamps } from '@shared/itemStamp'
 import Database from 'better-sqlite3'
 import { isEncryptedPath } from './EncryptionService'
 import { extractTags } from './extractTags'
+
+/** Frontmatter and hidden item stamps are metadata, not content. */
+function indexableContent(content: string): string {
+  return stripItemStamps(stripFrontmatter(content))
+}
 
 /** A single indexed note's identity + freshness, used by reconciliation. */
 export type IndexedNote = {
@@ -100,6 +107,9 @@ export class IndexService {
     // Enforced here at the index layer so no caller can leak it by forgetting to
     // filter (defense in depth on top of the lock/reconcile/rebuild guards).
     if (isEncryptedPath(path)) return
+    // Frontmatter and hidden item stamps are metadata, not content: keep them out of
+    // FTS (so search/snippets never show them) and out of tag extraction.
+    content = indexableContent(content)
     this.db
       .prepare(
         `INSERT INTO notes (path, mtime, content) VALUES (?, ?, ?)
@@ -130,7 +140,9 @@ export class IndexService {
    */
   rebuild(entries: NoteEntry[]): void {
     // Never index locked notes, even if a caller hands them in (see indexNote).
-    const safe = entries.filter((e) => !isEncryptedPath(e.path))
+    const safe = entries
+      .filter((e) => !isEncryptedPath(e.path))
+      .map((e) => ({ ...e, content: indexableContent(e.content) }))
     const insert = this.db.prepare('INSERT INTO notes (path, mtime, content) VALUES (?, ?, ?)')
     const replaceAll = this.db.transaction((rows: NoteEntry[]) => {
       this.db.exec('DELETE FROM notes')

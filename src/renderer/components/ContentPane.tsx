@@ -1,11 +1,14 @@
+import { api } from '@renderer/api'
 import { TabBar } from '@renderer/components/TabBar'
 import { EditorHost } from '@renderer/editor/EditorHost'
 import { useT } from '@renderer/i18n'
+import { formatAbsolute } from '@renderer/lib/time'
 import { useEncryptionStore } from '@renderer/stores/encryptionStore'
 import { isExternalTabPath } from '@renderer/stores/externalPath'
 import { useVaultStore } from '@renderer/stores/vaultStore'
 import { useWorkspaceStore } from '@renderer/stores/workspaceStore'
 import { FileText, Lock } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 
 /**
@@ -20,6 +23,18 @@ export function ContentPane() {
   const activeLocked = useWorkspaceStore(
     (s) => s.tabs.find((t) => t.path === s.activeTabPath)?.locked === true,
   )
+
+  const noteTime = useVaultStore((s) =>
+    activeTabPath === null ? undefined : s.times[activeTabPath],
+  )
+
+  // A note created this session (or an external file) isn't in the loaded map yet.
+  useEffect(() => {
+    if (activeTabPath === null) return
+    if (useVaultStore.getState().times[activeTabPath] === undefined) {
+      void useVaultStore.getState().refreshTime(activeTabPath)
+    }
+  }, [activeTabPath])
 
   if (activeTabPath === null) {
     return (
@@ -42,8 +57,8 @@ export function ContentPane() {
   return (
     <div className="flex h-full flex-col bg-slate-950 light:bg-white">
       <TabBar />
-      <div className="border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-500 light:border-slate-200 light:text-slate-400">
-        <span className="block truncate" title={fullPath}>
+      <div className="flex items-baseline gap-4 border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-500 light:border-slate-200 light:text-slate-400">
+        <span className="block min-w-0 flex-1 truncate" title={fullPath}>
           {external && (
             <span className="mr-2 rounded bg-slate-800 px-1.5 py-px font-sans text-[10px] uppercase tracking-wide text-slate-400 light:bg-slate-100 light:text-slate-500">
               {t('app.contentPane.external')}
@@ -51,6 +66,12 @@ export function ContentPane() {
           )}
           {fullPath}
         </span>
+        <NoteMeta
+          external={external}
+          created={noteTime?.created}
+          createdApprox={noteTime?.createdApprox === true}
+          updated={noteTime?.mtime}
+        />
       </div>
       <div className="relative flex-1 overflow-hidden">
         {/* The editor stays mounted (it caches the other tabs' editor states). */}
@@ -96,5 +117,56 @@ function LockedNotePane({ path }: { path: string }) {
         {t('app.contentPane.unlock')}
       </button>
     </div>
+  )
+}
+
+/** Right-aligned "Created … · Updated …" meta in the path bar (SPEC 2A). */
+function NoteMeta({
+  external,
+  created,
+  createdApprox,
+  updated,
+}: {
+  external: boolean
+  created: number | undefined
+  createdApprox: boolean
+  updated: number | undefined
+}) {
+  const t = useT()
+  const strong = (v: ReactNode) => (
+    <b className="font-medium text-slate-300 light:text-slate-800">{v}</b>
+  )
+  const showCreated = !external && created !== undefined
+  if (!showCreated && updated === undefined) return null
+  return (
+    <span
+      data-testid="note-meta"
+      className="shrink-0 whitespace-nowrap font-sans text-[11.5px] tabular-nums text-slate-400 light:text-slate-500"
+    >
+      {showCreated && (
+        <>
+          {t('app.noteTime.created')}{' '}
+          {strong(
+            createdApprox ? (
+              <span
+                data-testid="note-created-approx"
+                title={t('app.noteTime.approx')}
+                className="underline decoration-dotted underline-offset-2"
+              >
+                ~{formatAbsolute(created)}
+              </span>
+            ) : (
+              formatAbsolute(created)
+            ),
+          )}
+          {updated !== undefined && ' · '}
+        </>
+      )}
+      {updated !== undefined && (
+        <>
+          {t('app.noteTime.updated')} {strong(formatAbsolute(updated))}
+        </>
+      )}
+    </span>
   )
 }

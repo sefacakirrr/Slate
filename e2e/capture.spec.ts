@@ -43,7 +43,10 @@ test('quick capture saves a note into the vault and refreshes the tree', async (
   await expect.poll(() => captureWindowCount(slate.app)).toBe(0)
   const files = (await vault.listFiles()).filter((f) => f.startsWith('quick-'))
   expect(files).toHaveLength(1)
-  expect(await vault.read(files[0])).toBe('Captured thought #idea')
+  // New notes start with a `created:` frontmatter block (E17).
+  expect(await vault.read(files[0])).toMatch(
+    /^---\ncreated: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}\n---\nCaptured thought #idea$/,
+  )
   await expect(noteButton(page, files[0].replace(/\.md$/, ''))).toBeVisible()
 })
 

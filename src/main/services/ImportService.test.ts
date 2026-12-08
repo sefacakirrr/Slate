@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { parseFrontmatter, stripFrontmatter } from '@shared/frontmatter'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ImportService } from './ImportService'
 import { VaultService } from './VaultService'
@@ -99,7 +100,7 @@ describe('execute', () => {
     const result = await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
     expect(result.imported).toBe(1)
     expect(await vault.readNote('note.md')).toBe('EXISTING')
-    expect(await vault.readNote('note-1.md')).toBe('IMPORTED')
+    expect(stripFrontmatter(await vault.readNote('note-1.md'))).toBe('IMPORTED')
   })
 
   it('reports per-note progress ending in a completion event', async () => {
@@ -112,6 +113,16 @@ describe('execute', () => {
     )
     expect(events[0]).toEqual({ done: 0, total: 2 })
     expect(events[events.length - 1]).toEqual({ done: 2, total: 2 })
+  })
+
+  it('adds created frontmatter to imported notes but keeps an existing block (E17)', async () => {
+    await writeFile(join(sourceRoot, 'plain.md'), '# plain')
+    await writeFile(join(sourceRoot, 'has.md'), '---\ncreated: 2020-01-02T03:04\n---\n# has')
+    await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
+    expect(parseFrontmatter(await vault.readNote('plain.md'))?.created).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
+    )
+    expect(parseFrontmatter(await vault.readNote('has.md'))?.created).toBe('2020-01-02T03:04')
   })
 
   it('converts html files to markdown notes', async () => {
@@ -144,8 +155,8 @@ describe('execute', () => {
     await writeFile(join(sourceRoot, 'TODO'), 'buy milk')
 
     await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
-    expect(await vault.readNote('script.py.md')).toBe('print("hi")')
-    expect(await vault.readNote('TODO.md')).toBe('buy milk')
+    expect(stripFrontmatter(await vault.readNote('script.py.md'))).toBe('print("hi")')
+    expect(stripFrontmatter(await vault.readNote('TODO.md'))).toBe('buy milk')
   })
 
   it('converts rtf files to plain-text notes', async () => {
@@ -172,19 +183,19 @@ describe('encoding detection', () => {
   it('reads UTF-16 LE files (Windows Notepad exports)', async () => {
     await writeFile(join(sourceRoot, 'win.txt'), Buffer.from('﻿Türkçe içerik', 'utf16le'))
     await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
-    expect(await vault.readNote('win.md')).toBe('Türkçe içerik')
+    expect(stripFrontmatter(await vault.readNote('win.md'))).toBe('Türkçe içerik')
   })
 
   it('falls back to Latin-1 for non-UTF-8 bytes', async () => {
     // 0xE9 = é in Latin-1; invalid as a standalone UTF-8 byte.
     await writeFile(join(sourceRoot, 'legacy.txt'), Buffer.from([0x63, 0x61, 0x66, 0xe9]))
     await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
-    expect(await vault.readNote('legacy.md')).toBe('café')
+    expect(stripFrontmatter(await vault.readNote('legacy.md'))).toBe('café')
   })
 
   it('strips a UTF-8 BOM', async () => {
     await writeFile(join(sourceRoot, 'bom.txt'), Buffer.from('﻿hello', 'utf-8'))
     await importer.execute({ sourcePath: sourceRoot, destination: 'root' })
-    expect(await vault.readNote('bom.md')).toBe('hello')
+    expect(stripFrontmatter(await vault.readNote('bom.md'))).toBe('hello')
   })
 })

@@ -9,6 +9,7 @@ import {
   WidgetType,
 } from '@codemirror/view'
 import { findFencedCode } from './highlight'
+import { splitStamp } from './itemStamp'
 
 const TASK_RE = /^(\s*)([-*+] )\[([ xX])\]( ?)/gm
 const COMPLETED_TS_RE = / ✓ \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/
@@ -71,6 +72,18 @@ function getContiguousTaskBlock(
     else break
   }
   return { startLine, endLine }
+}
+
+/** `- [ ] x {at:…}` -> `- [x] x ✓ 08.12.2026 10:56 {at:…}`: the completion time goes before the item marker. */
+export function checkLine(text: string, stamp: string): string {
+  const { body, markerFrom } = splitStamp(text)
+  return `${body.replace(/\[ \]/, '[x]')} ✓ ${stamp}${text.slice(markerFrom)}`
+}
+
+/** Reverse of `checkLine`: unticks the box and drops the completion time, keeping the item marker. */
+export function uncheckLine(text: string): string {
+  const { body, markerFrom } = splitStamp(text)
+  return body.replace(/\[x\]/i, '[ ]').replace(COMPLETED_TS_RE, '') + text.slice(markerFrom)
 }
 
 /** A checkbox toggle is one undo step of its own (never merged with a quick second click). */
@@ -158,10 +171,10 @@ class CheckboxWidget extends WidgetType {
 
       if (startLine === endLine) {
         if (!isChecked) {
-          const toggled = `${line.text.replace(/\[ \]/, '[x]')} ✓ ${formatTimestamp()}`
+          const toggled = checkLine(line.text, formatTimestamp())
           view.dispatch(toggleSpec(line.from, line.to, toggled))
         } else {
-          const toggled = line.text.replace(/\[x\]/i, '[ ]').replace(COMPLETED_TS_RE, '')
+          const toggled = uncheckLine(line.text)
           view.dispatch(toggleSpec(line.from, line.to, toggled))
         }
         return
@@ -174,12 +187,9 @@ class CheckboxWidget extends WidgetType {
       }
       const currentIdx = line.number - startLine
       if (!isChecked) {
-        allLines[currentIdx] =
-          `${allLines[currentIdx].replace(/\[ \]/, '[x]')} ✓ ${formatTimestamp()}`
+        allLines[currentIdx] = checkLine(allLines[currentIdx], formatTimestamp())
       } else {
-        allLines[currentIdx] = allLines[currentIdx]
-          .replace(/\[x\]/i, '[ ]')
-          .replace(COMPLETED_TS_RE, '')
+        allLines[currentIdx] = uncheckLine(allLines[currentIdx])
       }
 
       const uncheckedList: string[] = []
@@ -233,8 +243,7 @@ function buildDecorations(view: EditorView): DecorationSet {
     sorted.push({ pos: task.from, end: task.to, deco: Decoration.replace({ widget }) })
 
     if (task.checked) {
-      const lineText = line.text
-      const tsMatch = TIMESTAMP_INLINE_RE.exec(lineText)
+      const tsMatch = TIMESTAMP_INLINE_RE.exec(splitStamp(line.text).body)
       if (tsMatch) {
         const tsFrom = line.from + tsMatch.index
         const tsTo = line.from + tsMatch.index + tsMatch[0].length

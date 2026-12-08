@@ -30,8 +30,14 @@ import { checkboxWidgetExtension } from '@renderer/editor/checkboxWidget'
 import { codePasteExtension } from '@renderer/editor/codePaste'
 import { BUILTIN_THEMES, buildEditorTheme, type ColorTheme } from '@renderer/editor/colorThemes'
 import { setAlignment, toggleFormat } from '@renderer/editor/formatting'
+import {
+  frontmatterExtension,
+  hiddenLineCount,
+  initialSelection,
+} from '@renderer/editor/frontmatterHide'
 import { highlightExtension } from '@renderer/editor/highlight'
 import { imageWidgetExtension } from '@renderer/editor/imageWidget'
+import { itemStampExtension } from '@renderer/editor/itemStamp'
 import { isMarkdownPath, languageExtension } from '@renderer/editor/language'
 import { lineFoldExtension } from '@renderer/editor/lineFold'
 import { undoGuardExtension } from '@renderer/editor/undoGuard'
@@ -42,7 +48,10 @@ import { EditorView } from 'codemirror'
  * We use our own line-collapse mechanism instead.
  */
 const editorSetup = [
-  lineNumbers(),
+  lineNumbers({
+    // The hidden frontmatter's lines are not numbered: the body starts at 1.
+    formatNumber: (n, state) => String(n <= 1 ? 1 : n - hiddenLineCount(state)),
+  }),
   highlightActiveLineGutter(),
   highlightSpecialChars(),
   history(),
@@ -95,6 +104,8 @@ export type TabStateOptions = {
    * widgets (their relative links resolve against the vault, not the file).
    */
   external?: boolean
+  /** The `itemTimestamps` setting, read at stamping time (off = no new list-item stamps). */
+  itemTimestamps?: () => boolean
 }
 
 export function createTabState(
@@ -102,8 +113,11 @@ export function createTabState(
   resolved: 'dark' | 'light',
   fontSize?: number,
 ): EditorState {
+  const markdown = isMarkdownPath(opts.path)
   return EditorState.create({
     doc: opts.doc,
+    // Start past a hidden frontmatter block.
+    selection: markdown ? initialSelection(opts.doc) : undefined,
     extensions: [
       editorSetup,
       EditorView.lineWrapping,
@@ -116,6 +130,8 @@ export function createTabState(
       isMarkdownPath(opts.path) && !opts.external ? imageWidgetExtension() : [],
       isMarkdownPath(opts.path) ? checkboxWidgetExtension() : [],
       lineFoldExtension(),
+      markdown ? frontmatterExtension() : [],
+      markdown ? itemStampExtension({ enabled: opts.itemTimestamps ?? (() => true) }) : [],
       highlightExtension,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) opts.onDocChange(update.state.doc.toString())

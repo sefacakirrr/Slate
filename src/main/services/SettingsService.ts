@@ -38,6 +38,8 @@ type SettingsData = {
   stickies: StickyRecord[]
   /** Auto-save the active note after a short debounce (Epic 13). */
   autoSave: boolean
+  /** Stamp list items with written/edited times in the editor (E17). */
+  itemTimestamps: boolean
   /**
    * Custom sidebar ordering: folder path ('' = vault root) → child names in
    * display order. Levels absent here (and names not listed) fall back to the
@@ -70,6 +72,7 @@ const DEFAULTS: SettingsData = {
   passwordHint: null,
   stickies: [],
   autoSave: true,
+  itemTimestamps: true,
   noteOrder: {},
   reminders: [],
   fontSize: 14,
@@ -269,6 +272,19 @@ export class SettingsService {
     return this.serialize(async () => {
       const data = await this.load()
       await this.persist({ ...data, autoSave })
+    })
+  }
+
+  /** Whether list-item timestamps are enabled (E17). Pre-existing settings files → default true. */
+  async getItemTimestamps(): Promise<boolean> {
+    const data = await this.load()
+    return data.itemTimestamps ?? DEFAULTS.itemTimestamps
+  }
+
+  setItemTimestamps(itemTimestamps: boolean): Promise<void> {
+    return this.serialize(async () => {
+      const data = await this.load()
+      await this.persist({ ...data, itemTimestamps })
     })
   }
 
