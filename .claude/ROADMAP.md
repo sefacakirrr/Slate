@@ -2,7 +2,7 @@
 
 > **Project**: Slate
 > **Created**: 2026-05-18
-> **Last updated**: 2026-07-01 (in-app update shipped in v0.1.10)
+> **Last updated**: 2026-12-08 (mobile companion + OneDrive sync added to scope)
 
 ---
 
@@ -35,6 +35,7 @@
 | **Settings & UX Polish** | SettingsService, settings UI, dark/light/system theme, vault config, custom hotkey binding | COMPLETE (basic) | E8 (done — settings panel + theme toggle; custom hotkey rebind → M3) | M2 (dark mode + vault config) → M3 (full polish) |
 | **Packaging & Distribution** | electron-builder NSIS installer, native module rebuild docs, version handling | NOT STARTED | — | M3 |
 | **Note Encryption / Locking** | EncryptionService (scrypt + AES-256-GCM), vault-password unlock/lock flow, per-note lock/unlock UI, encrypted on-disk format, index exclusion of locked notes | COMPLETE | E10 (done) | M3+ |
+| **Mobile Companion & Sync** | Platform adapter behind `window.api`, Capacitor Android app (later iOS), mobile vault/index/encryption services, OneDrive Graph SyncService with conflict copies, encryption salt/verifier moved into the vault, mobile UI design | NOT STARTED | — (design first via `/design-plan`, then `/epic-create`) | Post-M3 |
 | **Desktop Sticky Notes** | Frameless always-on-top sticky windows per pinned note, WindowManager sticky lifecycle, pin/unpin UI, geometry + stuck-set persistence and restore-on-launch, near-live multi-window content sync | COMPLETE | E11 (done) | M3+ |
 
 **Status values**: NOT STARTED → IN PROGRESS → COMPLETE
@@ -67,10 +68,12 @@ Vision, TECHSTACK.md, ARCHITECTURE.md authored; Electron+React+Tailwind+CodeMirr
 
 **Aligned.** One deliberate vision revision on record.
 
-PROJECT-VISION.md non-goals are encoded as architectural constraints (no sync, no plugins, no AI, no mobile/web). The architecture supports every Tier-1 capability listed in the vision.
+PROJECT-VISION.md non-goals are encoded as architectural constraints (no plugins, no AI, no web, no Slate-operated cloud). The architecture supports every Tier-1 capability listed in the vision.
 
 - **2026-07-01 — Optional per-note at-rest encryption added to scope** via `/project-revise`. This is a conscious, opt-in exception to the "all notes are portable plain markdown" success criterion — only notes the user explicitly locks are affected. It stays fully local (reinforces, not violates, "no cloud/sync"): scrypt + AES-256-GCM, single vault password held only in memory, no keychain, no recovery. Delivered as E10, shipped in v0.1.8.
 - **2026-07-01 — Optional desktop sticky notes added to scope** via `/project-revise`. A new, opt-in interaction: pin selected notes as frameless always-on-top windows floating *above* apps. The vault `.md` file stays the source of truth. Distinct from the "no notifications" non-goal (stickies are passive, never alert) and from desktop-embedded/wallpaper widgets (rejected — native Win32/macOS hacks). Cross-platform via Electron's own window APIs, no new dependency. Tracked as the **Desktop Sticky Notes** stream (E11, planned).
+
+- **2026-12-08 — Mobile companion + OneDrive sync added to scope** via `/project-revise`. Reverses the "no mobile" and "no sync" non-goals: an Android app (iOS later, free sideload) built with Capacitor from the shared renderer, syncing through the user's own OneDrive via Microsoft Graph. Still no Slate server or accounts; desktop-only features stay desktop-only; zero-cost constraint (no paid developer accounts). Tracked as the **Mobile Companion & Sync** stream.
 
 ---
 
@@ -80,4 +83,5 @@ PROJECT-VISION.md non-goals are encoded as architectural constraints (no sync, n
 - **CodeMirror 6 WYSIWYG complexity.** Live-preview decorations are the single highest-risk piece of the editor work. Mitigation: start E2 with the simplest possible CM6 + markdown setup; add live-preview decorations as a second slice, not a prerequisite.
 - **Vision Tier-2 creep.** The vision explicitly defers backlinks, daily notes, templates, outlines. Risk: implementing one of them pre-emptively "while we're here." Mitigation: ROADMAP.md does not list any of those streams; if a Tier-2 feature gets added later, it must come via `/project-revise`.
 - **Encryption data loss & index leak (E10).** No password recovery means a forgotten vault password is permanent content loss; and locked notes left in the plaintext FTS index would leak their contents. Mitigation: unmistakable no-recovery warnings at lock time; treat index exclusion of locked notes as a hard security requirement with tests, not an optimization. Keep the crypto path standard and versioned (scrypt + AES-256-GCM).
+- **Mobile sync data loss.** Two devices editing the same note offline, plus deletes/moves across devices, are a new data-loss surface. Mitigation: eTag-checked writes, conflict copies instead of overwrites, sync logic as pure unit-tested functions. Locked notes need the encryption salt/verifier moved into the vault before mobile can open them.
 - **Sticky multi-window edit consistency (E11).** The same note open in the main window and a sticky (or two stickies) risks concurrent edits clobbering each other. Mitigation: the vault file is the single source of truth; stickies save through the normal `writeNote` path and reconcile via the existing `vault:filesChanged` event and the tab dirty/save model — no new sync layer. Cross-OS always-on-top quirks accepted as minor cosmetic differences rather than solved with native hacks.

@@ -4,10 +4,13 @@
 > **Created**: 2026-05-18
 > **Skill**: /project-architecture
 > **Inputs**: PROJECT-VISION.md, TECHSTACK.md
+> **Revised**: 2026-12-08 — platform adapter, mobile shell, SyncService (/project-revise)
 
 ## Overview
 
 Slate is a process-separated, service-oriented Electron application. The **main process** owns all system resources (filesystem, SQLite, global shortcuts, window lifecycle, the chokidar watcher) and exposes them to the renderer through a typed IPC contract. The **renderer process** is a React + Tailwind UI with Zustand stores and an encapsulated CodeMirror 6 editor module. Markdown files on disk are the source of truth; SQLite is a derived, rebuildable index. The architecture is deliberately simple — no plugin system, no extension points, no abstract layers beyond what the vision concretely demands.
+
+The one abstraction the vision now demands is a **platform adapter** behind the IPC contract: the same renderer runs on the desktop (adapter = Electron preload → main services) and in the mobile companion (adapter = Capacitor plugins + mobile services, see *Mobile companion* below).
 
 ## Architectural Pattern
 
@@ -25,7 +28,7 @@ Slate is a process-separated, service-oriented Electron application. The **main 
 **Considered and rejected:**
 - *Single-process via `nodeIntegration: true`* — easier in the short term but exposes Node APIs to renderer JS (and to any embedded markdown/HTML), which is a security liability even for a personal app. Hard no.
 - *Event-driven / message-bus architecture* (heavier than IPC events) — overkill for the modest concurrency and decoupling needs here. The hybrid IPC (RPC + events) already handles both call/response and push without a generic bus.
-- *Clean Architecture / Hexagonal with explicit ports & adapters* — useful for large, long-lived systems with many delivery mechanisms. Slate has one delivery mechanism (the renderer) and one persistence path (vault + SQLite); the ceremony would be pure overhead.
+- *Clean Architecture / Hexagonal with explicit ports & adapters* — useful for large, long-lived systems with many delivery mechanisms. Slate still has one UI and one persistence model; the only port is the existing IPC contract, which gets exactly two adapters (desktop, mobile). No further layers.
 
 ## Components
 
@@ -116,6 +119,26 @@ The IPC contract: TypeScript types for every command and event signature. Both m
 #### `shared/types.ts`
 Domain types shared between processes: `Note`, `SearchResult`, `Tag`, `Settings`, etc.
 
+### Mobile companion *(planned, added 2026-12-08)*
+
+The renderer bundle runs inside Capacitor's WebView. Everything the main process does on the desktop is reimplemented behind the same typed contract (`shared/ipc.ts`), so stores and components don't know which platform they're on.
+
+#### Platform adapter (`window.api` on mobile)
+- **Responsibility**: Implements every IPC command the mobile app supports, returning the same `IpcResult<T>`. Commands for desktop-only features (sticky notes, global shortcuts, tray, quick capture, Open With, Recycle Bin, launch-at-login) are absent; the UI hides those entry points via a platform capability flag.
+- **Depends on**: mobile services below, Capacitor plugins.
+
+#### Mobile services
+- **MobileVaultService** — the vault as an app-private folder (`@capacitor/filesystem`); same path rules and atomic-write semantics as `VaultService`; emits `vault:filesChanged` after a sync pulls changes (replaces chokidar).
+- **MobileIndexService / search** — `@capacitor-community/sqlite` with the desktop FTS5 schema; the pure indexing helpers (`extractTags`, query building) are shared code, not duplicated.
+- **MobileEncryption** — `@noble/hashes` scrypt + WebCrypto AES-256-GCM over the existing `SLATENC` v1 container; byte-compatible with `EncryptionService`.
+
+#### SyncService (mobile) — OneDrive via Microsoft Graph
+- **Responsibility**: OAuth 2.0 + PKCE sign-in (refresh token in app-private storage, never the password); pull with the Graph `delta` query from the vault folder; push local writes with `If-Match` eTags. A 412 (eTag mismatch) or both-sides-changed state never overwrites: the local version is saved as `<name> (conflict <device> <date>).md` next to the remote one. Deletes and moves are applied as operations, not inferred from absence.
+- **Triggers**: app launch, app resume, after each local save (debounced), manual "Sync now".
+- **Desktop side**: unchanged — the OneDrive client syncs the vault folder and the existing chokidar → `vault:filesChanged` path reconciles open tabs.
+
+> **Required change — encryption material moves into the vault.** Today the vault-wide scrypt salt and the password verifier live in desktop `settings.json` (`userData`), which OneDrive does not sync — so the phone could not open locked notes. Both are non-secret; they move to a vault file (e.g. `.slate/encryption.json`) with a one-time migration on desktop. The password still never leaves either device.
+
 ## Component Diagram
 
 ```
@@ -190,6 +213,12 @@ Domain types shared between processes: `Note`, `SearchResult`, `Tag`, `Settings`
 2. Store calls `window.api.search(query, filters)` → `SearchService.search()` → FTS5 query.
 3. Results return; `searchStore.results` updates; UI renders.
 
+### Sync flow (mobile, planned)
+1. App launches/resumes, or a local save completes → `SyncService.sync()`.
+2. Pull: Graph `delta` since the stored cursor → for each changed item, download into the app vault, reindex, emit `vault:filesChanged`.
+3. Push: each locally changed file is uploaded with `If-Match: <last known eTag>`; success stores the new eTag.
+4. Conflict (412, or both sides changed since last sync): keep the remote file as the note, write the local content as a conflict copy, surface a notice. Nothing is overwritten silently.
+
 ### Quick-capture flow
 1. User presses the global hotkey anywhere on the OS.
 2. `ShortcutManager` triggers `WindowManager.openQuickCapture()` — small frameless window mounts a stripped-down editor.
@@ -215,6 +244,7 @@ Domain types shared between processes: `Note`, `SearchResult`, `Tag`, `Settings`
 3. **Shared package contains only types** (no runtime code that touches the filesystem or DOM). Both sides import from it.
 4. **Services in main don't directly call each other's internals** — they go through public method surfaces. `VaultService` does not reach into `IndexService`'s SQLite connection.
 5. **Editor module is encapsulated.** CodeMirror state never leaks into Zustand or React props beyond simple primitives (string content, boolean dirty).
+6. **Platform code stays in its adapter.** Renderer components and stores never import Capacitor or Electron; they call `window.api` and read a platform capability flag to hide desktop-only features.
 
 ## Development Paradigm
 
@@ -249,5 +279,6 @@ type IpcResult<T> = { ok: true; data: T } | { ok: false; error: string }
 What we do NOT design for:
 - Third-party plugins / scripting
 - Multiple persistence backends (only SQLite + fs)
-- Multiple UI shells (only React)
-- Cross-platform Mac/Linux builds in v1 (Electron supports it if needed later — no architectural change required)
+- Multiple UI shells (only React — desktop and mobile share it)
+- Multiple sync backends (only OneDrive via Graph; adding another provider would be a new `SyncService` implementation, not designed for now)
+- A Slate-operated server of any kind
