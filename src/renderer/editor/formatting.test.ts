@@ -159,3 +159,45 @@ describe('toggleChecklist', () => {
     expect(run('', 0, 0)).toBe('- [ ] ')
   })
 })
+
+describe('formatting a selection that crosses hidden markers', () => {
+  const color = '{color:purple}abc{/color}'
+
+  it('nests a highlight inside a color when the selection swallowed {/color}', () => {
+    const { target: ed } = makeEditor(color, 14, color.length)
+    applyHighlight(ed, 'teal')
+    expect(ed.state.doc.toString()).toBe('{color:purple}==abc=={.teal}{/color}')
+  })
+
+  it('nests a highlight inside a color when the selection swallowed {color:x}', () => {
+    const { target: ed } = makeEditor(color, 0, 17)
+    applyHighlight(ed, 'teal')
+    expect(ed.state.doc.toString()).toBe('{color:purple}==abc=={.teal}{/color}')
+  })
+
+  it('nests a color inside a highlight when the selection swallowed its suffix', () => {
+    const doc = '==abc=={.teal}'
+    const { target: ed } = makeEditor(doc, 2, doc.length)
+    applyTextColor(ed, 'purple')
+    expect(ed.state.doc.toString()).toBe('=={color:purple}abc{/color}=={.teal}')
+  })
+
+  it('takes in a whole span the selection only partly covers', () => {
+    const doc = 'xy {color:purple}abcd{/color}'
+    const { target: ed } = makeEditor(doc, 0, 19) // "xy " .. "ab"
+    applyHighlight(ed, 'teal')
+    expect(ed.state.doc.toString()).toBe('==xy {color:purple}abcd{/color}=={.teal}')
+  })
+
+  it('bolds inside a color span without crossing it', () => {
+    const { target: ed } = makeEditor(color, 14, color.length)
+    toggleFormat(ed, 'bold')
+    expect(ed.state.doc.toString()).toBe('{color:purple}**abc**{/color}')
+  })
+
+  it('sizes inside a color span without crossing it', () => {
+    const { target: ed } = makeEditor(color, 0, color.length)
+    applyFontSizeInline(ed, 20)
+    expect(ed.state.doc.toString()).toBe('{color:purple}{size:20}abc{/size}{/color}')
+  })
+})

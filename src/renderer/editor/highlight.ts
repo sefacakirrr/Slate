@@ -411,6 +411,54 @@ function markedSpans(markup: Markup): MarkedSpan[] {
 }
 
 /**
+ * Adjusts a selection before a formatting command wraps it, so the new markers
+ * nest with the existing ones instead of interleaving. Hidden markers are
+ * atomic, so a drag-select easily ends just past an invisible `{/color}`;
+ * wrapping that produced `{color:x}==a{/color}=={.y}`, which renders wrong and
+ * leaves orphaned markers behind once the text is deleted.
+ *
+ * - Hidden markers at the edges of the selection are dropped from it.
+ * - A span that the selection only partly covers (one of its markers inside,
+ *   the other outside) is taken in whole.
+ */
+export function balanceFormatRange(doc: string, range: TextRange): TextRange {
+  const markup = collectMarkup(doc)
+  let { from, to } = range
+  for (let h = markup.hidden.find((x) => x.from <= from && from < x.to); h && from < to; ) {
+    from = h.to
+    h = markup.hidden.find((x) => x.from <= from && from < x.to)
+  }
+  for (let h = markup.hidden.find((x) => x.from < to && to <= x.to); h && from < to; ) {
+    to = h.from
+    h = markup.hidden.find((x) => x.from < to && to <= x.to)
+  }
+  // Only markers were selected: leave it to the command.
+  if (from >= to) return range
+
+  const spans = markedSpans(markup)
+  const inside = (r: TextRange) => from <= r.from && r.to <= to
+  const touches = (r: TextRange) => r.from < to && from < r.to
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const s of spans) {
+      if (!touches(s.open) && !touches(s.close)) continue
+      if (inside(s.open) && inside(s.close)) continue
+      from = Math.min(from, s.open.from)
+      to = Math.max(to, s.close.to)
+      grew = true
+    }
+  }
+  return { from, to }
+}
+
+/** The main selection, balanced for a formatting command (see `balanceFormatRange`). */
+export function formatSelection(state: EditorState): TextRange {
+  const { from, to } = state.selection.main
+  if (from === to) return { from, to }
+  return balanceFormatRange(state.doc.toString(), { from, to })
+}
+
+/**
  * Turns a user deletion into the ranges that should really be deleted so that
  * no hidden marker is left orphaned (an orphan stops pairing and shows up as
  * raw text, e.g. `**bold` after its closing `**` was deleted):
@@ -544,7 +592,7 @@ function markerDeletionFilter(tr: Transaction): TransactionSpec | Transaction {
 }
 
 export function applyHighlight(view: FormatTarget, color: HighlightColor): void {
-  const { from, to } = view.state.selection.main
+  const { from, to } = formatSelection(view.state)
   if (from === to) return
 
   const doc = view.state.doc.toString()

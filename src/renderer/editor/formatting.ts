@@ -1,6 +1,6 @@
 import { isolateHistory } from '@codemirror/commands'
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state'
-import type { Alignment } from './highlight'
+import { type Alignment, formatSelection } from './highlight'
 
 /**
  * What the formatting commands need from an editor: an `EditorView` satisfies
@@ -38,7 +38,7 @@ const FORMATS: Record<string, WrapMarker> = {
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u
 
 export function toggleFormat(view: FormatTarget, format: keyof typeof FORMATS): void {
-  let { from, to } = view.state.selection.main
+  let { from, to } = formatSelection(view.state)
   if (from === to) return
 
   const { prefix, suffix } = FORMATS[format]
@@ -187,7 +187,7 @@ export function findTextColors(doc: string) {
 }
 
 export function applyTextColor(view: FormatTarget, color: TextColor): void {
-  const { from, to } = view.state.selection.main
+  const { from, to } = formatSelection(view.state)
   if (from === to) return
 
   const doc = view.state.doc.toString()
@@ -380,7 +380,7 @@ export function findFontSizes(doc: string) {
 }
 
 export function applyFontSizeInline(view: FormatTarget, size: number): void {
-  const { from, to } = view.state.selection.main
+  const { from, to } = formatSelection(view.state)
   if (from === to) return
 
   const doc = view.state.doc.toString()
