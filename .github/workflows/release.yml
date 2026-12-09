@@ -29,6 +29,9 @@ jobs:
         run: npx electron-vite build && npx electron-builder --mac --arm64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A tag like v0.1.22-beta.1 publishes a GitHub pre-release: only beta
+          # builds follow it; stable installs never see it.
+          EP_PRE_RELEASE: ${{ contains(github.ref_name, '-') }}
           # electron-builder skips uploads to a release published >2h ago;
           # a manual run exists precisely to add to such a release.
           EP_GH_IGNORE_TIME: ${{ github.event_name == 'workflow_dispatch' }}
@@ -51,3 +54,6 @@ jobs:
         run: npx electron-vite build && npx electron-builder --win --x64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A tag like v0.1.22-beta.1 publishes a GitHub pre-release: only beta
+          # builds follow it; stable installs never see it.
+          EP_PRE_RELEASE: ${{ contains(github.ref_name, '-') }}

@@ -8,26 +8,58 @@ const GITHUB_OWNER = 'sefacakirrr'
 const GITHUB_REPO = 'Slate'
 /** Periodic re-check cadence: Slate lives in the tray for days. */
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
-const RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`
+const RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`
 
 /**
- * True if version `a` is strictly greater than `b` (major.minor.patch). Tolerates
- * a leading `v` and non-numeric junk. Pure — the one unit-testable piece.
+ * True if version `a` is strictly greater than `b` (major.minor.patch, then a
+ * `-beta.N`-style prerelease, which sorts below its release). Tolerates a
+ * leading `v` and non-numeric junk. Pure.
  */
 export function semverGt(a: string, b: string): boolean {
-  const parse = (v: string): [number, number, number] => {
-    const parts = v
-      .trim()
-      .replace(/^v/i, '')
-      .split('.')
-      .map((n) => Number.parseInt(n, 10) || 0)
-    return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0]
+  const parse = (v: string): { core: [number, number, number]; pre: string[] } => {
+    const [core = '', ...rest] = v.trim().replace(/^v/i, '').split('-')
+    const parts = core.split('.').map((n) => Number.parseInt(n, 10) || 0)
+    const pre = rest.join('-')
+    return { core: [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0], pre: pre ? pre.split('.') : [] }
   }
-  const [a1, a2, a3] = parse(a)
-  const [b1, b2, b3] = parse(b)
-  if (a1 !== b1) return a1 > b1
-  if (a2 !== b2) return a2 > b2
-  return a3 > b3
+  const pa = parse(a)
+  const pb = parse(b)
+  for (let i = 0; i < 3; i++) {
+    if (pa.core[i] !== pb.core[i]) return (pa.core[i] ?? 0) > (pb.core[i] ?? 0)
+  }
+  if (pa.pre.length === 0 || pb.pre.length === 0) return pa.pre.length === 0 && pb.pre.length > 0
+  for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i++) {
+    const x = pa.pre[i]
+    const y = pb.pre[i]
+    if (x === undefined) return false
+    if (y === undefined) return true
+    if (x === y) continue
+    const nx = /^\d+$/.test(x) ? Number(x) : Number.NaN
+    const ny = /^\d+$/.test(y) ? Number(y) : Number.NaN
+    if (!Number.isNaN(nx) && !Number.isNaN(ny)) return nx > ny
+    return x > y
+  }
+  return false
+}
+
+export function isPrerelease(version: string): boolean {
+  return version.includes('-')
+}
+
+/**
+ * The newest non-draft release in a `/releases` listing. Prereleases count only
+ * when `includePrerelease` is set (a beta build follows the beta channel; a
+ * stable build never sees betas). Pure.
+ */
+export function pickNewestRelease<
+  T extends { tag_name?: string; draft?: boolean; prerelease?: boolean },
+>(releases: T[], includePrerelease: boolean): T | undefined {
+  let best: T | undefined
+  for (const r of releases) {
+    if (r.draft || !r.tag_name || (r.prerelease && !includePrerelease)) continue
+    if (!best?.tag_name || semverGt(r.tag_name, best.tag_name)) best = r
+  }
+  return best
 }
 
 /** Release-notes summary limits: keep the settings panel compact. */
@@ -79,6 +111,8 @@ type GithubRelease = {
   tag_name?: string
   html_url?: string
   body?: string
+  draft?: boolean
+  prerelease?: boolean
   assets?: ReleaseAsset[]
 }
 
@@ -303,14 +337,19 @@ export class UpdateService {
   private async checkMac(): Promise<void> {
     this.macChecking = true
     try {
-      const res = await fetch(RELEASES_API, {
+      // A beta build follows the newest release including prereleases; a stable
+      // build only ever sees `releases/latest`, which GitHub never sets to one.
+      const beta = isPrerelease(app.getVersion())
+      const res = await fetch(beta ? `${RELEASES_API}?per_page=20` : `${RELEASES_API}/latest`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Slate-Updater' },
       })
       if (!res.ok) {
         this.emit({ status: 'error', error: `GitHub API ${res.status}` })
         return
       }
-      const data = (await res.json()) as GithubRelease
+      const data = beta
+        ? (pickNewestRelease((await res.json()) as GithubRelease[], true) ?? {})
+        : ((await res.json()) as GithubRelease)
       const latest = data.tag_name ?? ''
       if (!latest || !semverGt(latest, app.getVersion())) {
         this.emit({ status: 'up-to-date' })

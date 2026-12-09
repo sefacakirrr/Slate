@@ -2,7 +2,11 @@
 export const patchNotes = {
   title: "What's New",
   gotIt: 'Got it',
-  /** Highlights of v0.1.21, the current release. */
+  /** Highlights of v0.1.22, the current release. */
+  v0122: {
+    h01: 'Mac: fixed in-app updates stopping with “Update checksum mismatch”',
+  },
+  /** Highlights of v0.1.21. */
   v0121: {
     h01: 'A small release that tries out the new in-app updates; if you are reading this, the update worked. No feature changes',
   },

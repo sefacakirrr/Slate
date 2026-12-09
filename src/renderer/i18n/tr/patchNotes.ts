@@ -4,6 +4,9 @@ import type { Shape } from '../translate'
 export const patchNotes: Shape<typeof en> = {
   title: 'Yenilikler',
   gotIt: 'Anladım',
+  v0122: {
+    h01: 'Mac: uygulama içi güncellemenin “Update checksum mismatch” hatasıyla durması düzeltildi',
+  },
   v0121: {
     h01: 'Yeni uygulama içi güncellemeyi deneyen küçük bir sürüm; bunu okuyorsan güncelleme çalıştı. Özelliklerde değişiklik yok',
   },

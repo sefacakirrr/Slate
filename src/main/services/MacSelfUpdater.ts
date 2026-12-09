@@ -1,11 +1,9 @@
 import { execFile, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { constants, createReadStream, createWriteStream, writeFileSync } from 'node:fs'
-import { access, mkdir, rm, stat } from 'node:fs/promises'
+import { constants, createReadStream, writeFileSync } from 'node:fs'
+import { access, mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
@@ -215,10 +213,21 @@ export class MacSelfUpdater {
       })
       if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`)
       const total = Number(res.headers.get('content-length') ?? 0)
+      // Collect copies of the received chunks and hash those exact bytes, then
+      // write the file in one go. The streamed pipeline this replaces failed the
+      // checksum inside the packaged mac app while the same bytes verified fine
+      // outside it; nothing here depends on stream or disk-write timing.
+      const chunks: Buffer[] = []
+      const hash = createHash('sha512')
       let received = 0
       let lastPercent = -1
-      const body = Readable.fromWeb(res.body as WebReadableStream)
-      body.on('data', (chunk: Buffer) => {
+      const reader = res.body.getReader()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const chunk = Buffer.from(value)
+        chunks.push(chunk)
+        hash.update(chunk)
         received += chunk.length
         if (total > 0) {
           const percent = Math.min(100, Math.floor((received / total) * 100))
@@ -227,10 +236,21 @@ export class MacSelfUpdater {
             onProgress(percent)
           }
         }
-      })
-      await pipeline(body, createWriteStream(zipPath))
-
-      if ((await sha512OfFile(zipPath)) !== expected) throw new Error('Update checksum mismatch')
+      }
+      const got = hash.digest('base64')
+      if (got !== expected) {
+        throw new Error(
+          `Update checksum mismatch (downloaded ${received} of ${total} bytes, sha512 ${got.slice(0, 10)}… expected ${expected.slice(0, 10)}…)`,
+        )
+      }
+      await writeFile(zipPath, Buffer.concat(chunks, received))
+      chunks.length = 0
+      const onDisk = await sha512OfFile(zipPath)
+      if (onDisk !== expected) {
+        throw new Error(
+          `Update file changed on disk (sha512 ${onDisk.slice(0, 10)}… expected ${expected.slice(0, 10)}…)`,
+        )
+      }
 
       await execFileAsync('/usr/bin/ditto', ['-x', '-k', zipPath, stagingDir])
       if (!(await exists(appPath))) throw new Error('Update archive did not contain Slate.app')

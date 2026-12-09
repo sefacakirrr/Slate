@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { semverGt, summarizeReleaseNotes } from './UpdateService'
+import { pickNewestRelease, semverGt, summarizeReleaseNotes } from './UpdateService'
 
 /** Pure version-compare used by the macOS update check (Epic 12). */
 describe('semverGt', () => {
@@ -62,5 +62,42 @@ describe('summarizeReleaseNotes', () => {
     expect(summary).toBeDefined()
     expect(summary?.split('\n').length).toBeLessThanOrEqual(9) // 8 lines + '…'
     expect(summary?.endsWith('…')).toBe(true)
+  })
+})
+
+describe('semverGt prereleases', () => {
+  it('orders a beta below its release and above the previous release', () => {
+    expect(semverGt('0.1.22', '0.1.22-beta.2')).toBe(true)
+    expect(semverGt('0.1.22-beta.2', '0.1.22')).toBe(false)
+    expect(semverGt('0.1.22-beta.1', '0.1.21')).toBe(true)
+  })
+
+  it('compares beta numbers numerically', () => {
+    expect(semverGt('0.1.22-beta.10', '0.1.22-beta.9')).toBe(true)
+    expect(semverGt('v0.1.22-beta.2', '0.1.22-beta.1')).toBe(true)
+    expect(semverGt('0.1.22-beta.1', '0.1.22-beta.1')).toBe(false)
+  })
+})
+
+describe('pickNewestRelease', () => {
+  const releases = [
+    { tag_name: 'v0.1.21' },
+    { tag_name: 'v0.1.22-beta.2', prerelease: true },
+    { tag_name: 'v0.1.22-beta.3', prerelease: true, draft: true },
+    { tag_name: 'v0.1.22-beta.1', prerelease: true },
+  ]
+
+  it('follows prereleases on the beta channel and skips drafts', () => {
+    expect(pickNewestRelease(releases, true)?.tag_name).toBe('v0.1.22-beta.2')
+  })
+
+  it('ignores prereleases on the stable channel', () => {
+    expect(pickNewestRelease(releases, false)?.tag_name).toBe('v0.1.21')
+  })
+
+  it('moves a beta build to the final release once it ships', () => {
+    expect(pickNewestRelease([...releases, { tag_name: 'v0.1.22' }], true)?.tag_name).toBe(
+      'v0.1.22',
+    )
   })
 })
