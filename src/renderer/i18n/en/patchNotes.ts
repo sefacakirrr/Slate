@@ -2,7 +2,11 @@
 export const patchNotes = {
   title: "What's New",
   gotIt: 'Got it',
-  /** Highlights of v0.1.20, the current release. */
+  /** Highlights of v0.1.21, the current release. */
+  v0121: {
+    h01: 'A small release that tries out the new in-app updates; if you are reading this, the update worked. No feature changes',
+  },
+  /** Highlights of v0.1.20. */
   v0120: {
     h01: 'Slate for Mac can now update itself from inside the app, just like on Windows',
     h02: 'Slate checks for new versions every few hours and lets you know; nothing downloads or installs until you choose Download and install, then Restart now',

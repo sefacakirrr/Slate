@@ -4,6 +4,9 @@ import type { Shape } from '../translate'
 export const patchNotes: Shape<typeof en> = {
   title: 'Yenilikler',
   gotIt: 'Anladım',
+  v0121: {
+    h01: 'Yeni uygulama içi güncellemeyi deneyen küçük bir sürüm; bunu okuyorsan güncelleme çalıştı. Özelliklerde değişiklik yok',
+  },
   v0120: {
     h01: 'Slate artık Mac’te de uygulamanın içinden güncellenebiliyor, Windows’taki gibi',
     h02: 'Slate birkaç saatte bir yeni sürüm olup olmadığını kontrol eder ve sana haber verir; “İndir ve kur”, ardından “Yeniden başlat” demediğin sürece hiçbir şey inmez ve kurulmaz',

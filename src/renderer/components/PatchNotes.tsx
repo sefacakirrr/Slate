@@ -17,6 +17,11 @@ type ReleaseNote = {
  */
 const RELEASES: ReleaseNote[] = [
   {
+    version: '0.1.21',
+    date: '2026-12-09',
+    highlights: (t) => [t('patchNotes.v0121.h01')],
+  },
+  {
     version: '0.1.20',
     date: '2026-12-09',
     highlights: (t) => [t('patchNotes.v0120.h01'), t('patchNotes.v0120.h02')],
