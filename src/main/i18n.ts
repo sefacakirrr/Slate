@@ -40,9 +40,11 @@ const en = {
   },
   notification: {
     reminderTitle: 'Reminder',
-    /** electron-updater fills {appName} and {version} itself. */
+    /** {appName} and {version} are filled in by UpdateService. */
+    updateAvailableTitle: 'A new version is available',
+    updateAvailableBody: 'Slate {version} is out. Open Slate to download it.',
     updateReadyTitle: 'An update is ready to install',
-    updateReadyBody: '{appName} {version} has been downloaded and will be installed when you quit.',
+    updateReadyBody: '{appName} {version} has been downloaded. Restart Slate to install it.',
   },
 }
 
@@ -81,8 +83,10 @@ const tr: MainDict = {
   },
   notification: {
     reminderTitle: 'Hatırlatıcı',
+    updateAvailableTitle: 'Yeni sürüm mevcut',
+    updateAvailableBody: "Slate {version} yayınlandı. İndirmek için Slate'i aç.",
     updateReadyTitle: 'Güncelleme yüklenmeye hazır',
-    updateReadyBody: '{appName} {version} indirildi; uygulamadan çıktığında yüklenecek.',
+    updateReadyBody: "{appName} {version} indirildi. Kurmak için Slate'i yeniden başlat.",
   },
 }
 

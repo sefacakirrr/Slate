@@ -169,6 +169,7 @@ const api: Api = {
   },
   update: {
     check: () => invoke('update:check'),
+    download: () => invoke('update:download'),
     install: () => invoke('update:install'),
     openReleases: (url) => invoke('update:openReleases', url),
     onState: (cb) => {

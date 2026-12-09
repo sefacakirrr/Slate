@@ -2,7 +2,12 @@
 export const patchNotes = {
   title: "What's New",
   gotIt: 'Got it',
-  /** Highlights of v0.1.19, the current release. */
+  /** Highlights of v0.1.20, the current release. */
+  v0120: {
+    h01: 'Slate for Mac can now update itself from inside the app, just like on Windows',
+    h02: 'Slate checks for new versions every few hours and lets you know; nothing downloads or installs until you choose Download and install, then Restart now',
+  },
+  /** Highlights of v0.1.19. */
   v0119: {
     h01: 'The background image now shows behind your notes too, blurred so text stays easy to read; adjust the blur in Settings or toggle it from the tab bar',
     h02: 'Menus, sidebar and tabs stay readable at any background opacity',

@@ -123,3 +123,13 @@ The index of design work. Per-design folders at `.claude/designs/<name>/` hold a
 - **Spec**: none — **user waiver 2026-12-08**: small extension of the existing Settings "Background image" section; user chose to skip /design-brief.
 - **Source**: user request — image hidden in the editor and drawn over the title bar/sidebar text.
 - **Rationale**: background image moved behind all UI; translucent chrome when an image is set; blurred image in the editor (Settings toggle + blur slider, tab-bar quick toggle); per-area text colours for tabs, sidebar, and title bar.
+
+### update-bar-available
+
+- **State**: accepted
+- **Added**: 2026-12-09 (user request, direct implementation)
+- **Folder**: none
+- **Spec**: none — user-approved mock in conversation 2026-12-09; reuses the `downloaded` row layout of `UpdateBar` (same classes), with an `available` row: "New version {version} available" + "Download and install" (or "Download" opening Releases on the macOS manual fallback).
+- **Last transition**: 2026-12-09 — accepted
+- **Source**: user decision — updates never download or install on their own on either platform.
+- **Rationale**: surface the new-version state in the update bar so the user starts the download explicitly.

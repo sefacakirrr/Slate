@@ -4,6 +4,10 @@ import type { Shape } from '../translate'
 export const patchNotes: Shape<typeof en> = {
   title: 'Yenilikler',
   gotIt: 'Anladım',
+  v0120: {
+    h01: 'Slate artık Mac’te de uygulamanın içinden güncellenebiliyor, Windows’taki gibi',
+    h02: 'Slate birkaç saatte bir yeni sürüm olup olmadığını kontrol eder ve sana haber verir; “İndir ve kur”, ardından “Yeniden başlat” demediğin sürece hiçbir şey inmez ve kurulmaz',
+  },
   v0119: {
     h01: 'Arka plan görseli artık notların arkasında da görünür; yazılar rahat okunsun diye bulanıklaştırılır. Bulanıklığı Ayarlar’dan ayarlayabilir, sekme çubuğundan açıp kapatabilirsin',
     h02: 'Menü, kenar çubuğu ve sekmeler her arka plan opaklığında okunur kalır',

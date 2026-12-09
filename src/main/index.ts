@@ -78,6 +78,7 @@ app.on('second-instance', (_event, argv, workingDirectory) => {
 })
 let index: IndexService | null = null
 let reminder: ReminderService | null = null
+let updateService: UpdateService | null = null
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'slate-attachment', privileges: { stream: true, supportFetchAPI: true } },
@@ -125,10 +126,14 @@ app.whenReady().then(async () => {
   // Sticky windows (Epic 11) persist their geometry through settings.
   windowManager.attachSettings(settings)
   // In-app updates (Epic 12): push state to the main window's renderer.
-  const update = new UpdateService((state) => {
-    const win = windowManager.getMainWindow()
-    if (win && !win.isDestroyed()) win.webContents.send('update:state', state)
-  })
+  const update = new UpdateService(
+    (state) => {
+      const win = windowManager.getMainWindow()
+      if (win && !win.isDestroyed()) win.webContents.send('update:state', state)
+    },
+    { onShowWindow: () => windowManager.showMain() },
+  )
+  updateService = update // module-scoped handle so will-quit can install a staged update
 
   // Calendar & Reminders (Epic 16): scheduler + native notifications.
   reminder = new ReminderService({
@@ -278,6 +283,7 @@ app.on('before-quit', () => {
 })
 
 app.on('will-quit', () => {
+  updateService?.onWillQuit()
   shortcutManager.unregisterAll()
   reminder?.dispose()
   trayManager.destroy()

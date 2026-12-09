@@ -106,18 +106,21 @@ export const settings: Shape<typeof en> = {
     openReleases: 'Sürümler sayfasını aç',
     upToDate: 'Uygulama güncel.',
     available: 'Yeni sürüm mevcut: {version}.',
-    availableDownloading: 'Yeni sürüm mevcut: {version} — indiriliyor…',
     downloading: 'İndiriliyor… %{percent}',
     downloaded: 'Sürüm {version} indirildi — kurmak için yeniden başlat.',
     whatsNew: 'Yenilikler',
     devDisabled: 'Güncellemeler yalnızca kurulu uygulamada kullanılabilir.',
     error: 'Güncelleme denetimi başarısız: {error}',
     silentNote:
-      'Güncellemeler sessizce kurulur — kurulum sihirbazı yok. Uygulama kendiliğinden yeniden başlar.',
+      'Güncellemeler yalnızca sen istediğinde indirilir. Kurulum uygulamayı yeniden başlatır — kurulum sihirbazı yok.',
+    download: 'İndir ve kur',
   },
   updateBar: {
     ready: 'Güncelleme hazır — uygulamak için yeniden başlat',
     restartNow: 'Şimdi yeniden başlat',
+    available: 'Yeni sürüm {version} mevcut',
+    download: 'İndir ve kur',
+    downloadOnly: 'İndir',
   },
   backgroundModal: {
     title: 'Arka planı ayarla',

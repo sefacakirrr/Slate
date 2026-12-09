@@ -24,6 +24,24 @@ export function UpdateBar() {
     )
   }
 
+  if (update.status === 'available') {
+    const url = update.url
+    return (
+      <div className="flex items-center justify-between bg-accent-500/10 px-3 py-1">
+        <span className="text-[11px] text-accent-400">
+          {t('settings.updateBar.available', { version: update.version ?? '' })}
+        </span>
+        <button
+          type="button"
+          onClick={() => (url ? api.update.openReleases(url) : api.update.download())}
+          className="rounded px-2 py-0.5 text-[11px] font-medium text-accent-400 transition hover:bg-accent-500/20"
+        >
+          {url ? t('settings.updateBar.downloadOnly') : t('settings.updateBar.download')}
+        </button>
+      </div>
+    )
+  }
+
   if (update.status === 'downloaded') {
     return (
       <div className="flex items-center justify-between bg-accent-500/10 px-3 py-1">

@@ -102,17 +102,21 @@ export const settings = {
     openReleases: 'Open Releases',
     upToDate: "You're up to date.",
     available: 'Version {version} is available.',
-    availableDownloading: 'Version {version} is available — downloading…',
     downloading: 'Downloading… {percent}%',
     downloaded: 'Version {version} downloaded — restart to install.',
     whatsNew: "What's new",
     devDisabled: 'Updates are only available in the installed app.',
     error: 'Update check failed: {error}',
-    silentNote: 'Updates are installed silently — no setup wizards. App restarts automatically.',
+    silentNote:
+      'Updates download only when you ask. Installing restarts the app — no setup wizards.',
+    download: 'Download and install',
   },
   updateBar: {
     ready: 'Update ready — restart to apply',
     restartNow: 'Restart Now',
+    available: 'New version {version} available',
+    download: 'Download and install',
+    downloadOnly: 'Download',
   },
   backgroundModal: {
     title: 'Adjust Background',

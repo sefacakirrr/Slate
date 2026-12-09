@@ -27,6 +27,8 @@ npmRebuild: true
 mac:
   target:
     - target: dmg
+    # zip + latest-mac.yml feed the in-app self-updater (MacSelfUpdater).
+    - target: zip
   icon: resources/icon.icns
   artifactName: ${productName}-${version}-${arch}.${ext}
   category: public.app-category.productivity

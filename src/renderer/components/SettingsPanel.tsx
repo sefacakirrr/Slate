@@ -652,14 +652,16 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 </button>
               )}
 
-              {/* macOS: a newer release is available on the Releases page. */}
-              {update.status === 'available' && update.url && (
+              {/* A newer release: download it in-app, or open Releases (mac fallback). */}
+              {update.status === 'available' && (
                 <button
                   type="button"
-                  onClick={() => void api.update.openReleases(update.url)}
+                  onClick={() =>
+                    void (update.url ? api.update.openReleases(update.url) : api.update.download())
+                  }
                   className="shrink-0 rounded-md bg-accent-600 px-3 py-2 text-xs font-medium text-white shadow-sm shadow-accent-500/30 hover:bg-accent-500"
                 >
-                  {t('settings.updates.openReleases')}
+                  {update.url ? t('settings.updates.openReleases') : t('settings.updates.download')}
                 </button>
               )}
             </div>
@@ -672,12 +674,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             )}
             {update.status === 'available' && (
               <span className="text-xs text-slate-400 light:text-slate-500">
-                {t(
-                  update.url
-                    ? 'settings.updates.available'
-                    : 'settings.updates.availableDownloading',
-                  { version: update.version ?? '' },
-                )}
+                {t('settings.updates.available', { version: update.version ?? '' })}
               </span>
             )}
             {update.status === 'downloading' && (

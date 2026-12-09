@@ -485,6 +485,10 @@ function buildHandlers(deps: Deps): HandlerMap {
       deps.update.check()
       return undefined
     },
+    'update:download': () => {
+      deps.update.download()
+      return undefined
+    },
     'update:install': () => {
       deps.update.install()
       return undefined
@@ -514,6 +518,7 @@ function buildHandlers(deps: Deps): HandlerMap {
     },
     'window:cancelQuit': () => {
       deps.windowManager.cancelQuit()
+      deps.update.cancelInstall()
       return undefined
     },
     'window:isMaximized': () => deps.getMainWindow()?.isMaximized() ?? false,
@@ -710,6 +715,7 @@ export function registerIpcHandlers(ipc: IpcMain, deps: Deps): void {
   register(ipc, 'window:sticky:close', handlers['window:sticky:close'])
   register(ipc, 'window:sticky:flushed', handlers['window:sticky:flushed'])
   register(ipc, 'update:check', handlers['update:check'])
+  register(ipc, 'update:download', handlers['update:download'])
   register(ipc, 'update:install', handlers['update:install'])
   register(ipc, 'update:openReleases', handlers['update:openReleases'])
   register(ipc, 'window:minimize', handlers['window:minimize'])

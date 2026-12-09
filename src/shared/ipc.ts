@@ -154,7 +154,9 @@ export type IpcCommands = {
   'window:isMaximized': { request: undefined; response: boolean }
   /** Trigger an update check (Epic 12); outcomes arrive via the `update:state` event. */
   'update:check': { request: undefined; response: undefined }
-  /** Windows: install the downloaded update and relaunch. */
+  /** Start downloading the available update (nothing downloads on its own). */
+  'update:download': { request: undefined; response: undefined }
+  /** Install the downloaded update and relaunch. */
   'update:install': { request: undefined; response: undefined }
   /** macOS: open the GitHub Releases page (optionally a specific URL). */
   'update:openReleases': { request: string | undefined; response: undefined }
@@ -326,6 +328,7 @@ export type Api = {
   /** In-app updates (Epic 12). */
   update: {
     check: () => Promise<IpcResult<undefined>>
+    download: () => Promise<IpcResult<undefined>>
     install: () => Promise<IpcResult<undefined>>
     openReleases: (url?: string) => Promise<IpcResult<undefined>>
     /** Subscribe to update-state transitions. Returns an unsubscribe function. */
